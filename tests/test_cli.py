@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from piano_video.cli import main
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,6 +14,24 @@ def make_piece(tmp_path: Path, extra: str = "", score: bool = True) -> str:
         text += 'score = "a.musicxml"\n'
     (tmp_path / "piece.toml").write_text(text + extra, encoding="utf-8")
     return str(tmp_path)
+
+
+@pytest.mark.parametrize("value", ["3", '"a\\nb"', f'"{"x" * 61}"'])
+def test_bad_pianist_name_is_rejected(tmp_path, capsys, value):
+    piece = make_piece(tmp_path, f"[channel]\npianist = {value}\n")
+    assert main([*DEFAULTS, "validate", piece]) == 1
+    assert "channel.pianist" in capsys.readouterr().err
+
+
+def test_piece_overrides_or_removes_the_pianist(tmp_path):
+    from piano_video.config import load_piece, pianist
+
+    config = ROOT / "config" / "pipeline.toml"
+    make_piece(tmp_path)
+    assert pianist(load_piece(tmp_path, config))
+    for name in ("Otra Persona", ""):
+        make_piece(tmp_path, f'[channel]\npianist = "{name}"\n')
+        assert pianist(load_piece(tmp_path, config)) == name
 
 
 def test_example_piece_is_valid():
