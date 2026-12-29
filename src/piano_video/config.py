@@ -73,8 +73,9 @@ def _validate(settings: dict) -> None:
         text("piece", "score")
 
 
-def load_piece(piece_dir: Path, defaults: Path) -> Piece:
+def load_piece(piece_dir: Path, defaults: Path, overrides: dict | None = None) -> Piece:
     settings = _merge(_read(defaults), _read(piece_dir / "piece.toml"))
+    settings = _merge(settings, overrides or {})
     _validate(settings)
     return Piece(directory=piece_dir, settings=settings)
 

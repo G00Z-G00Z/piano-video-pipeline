@@ -38,3 +38,42 @@ def test_invalid_value_is_rejected(tmp_path):
 def test_files_flag_reports_missing_files(tmp_path, capsys):
     assert main([*DEFAULTS, "validate", make_piece(tmp_path), "--files"]) == 1
     assert "a.mid" in capsys.readouterr().err
+
+
+def test_render_rejects_unknown_mode(tmp_path):
+    import pytest
+
+    with pytest.raises(SystemExit):
+        main([*DEFAULTS, "render", make_piece(tmp_path), "--mode", "bogus"])
+
+
+def test_render_reports_missing_files(tmp_path, capsys):
+    out = tmp_path / "out"
+    assert main([*DEFAULTS, "render", make_piece(tmp_path), "--output", str(out)]) == 1
+    assert "a.mid" in capsys.readouterr().err
+
+
+def test_render_mode_override_skips_score_requirement(tmp_path, capsys):
+    piece = make_piece(tmp_path, score=False)
+    assert main([*DEFAULTS, "render", piece, "--mode", "tiles"]) == 1
+    err = capsys.readouterr().err
+    assert "a.mid" in err and "score" not in err
+
+
+def test_synthesize_failure_raises_runtime_error_with_stderr(tmp_path, monkeypatch):
+    import subprocess
+
+    import pytest
+
+    from piano_video import audio
+
+    soundfont = tmp_path / "piano.sf2"
+    soundfont.write_bytes(b"")
+
+    def fail(command, **kwargs):
+        raise subprocess.CalledProcessError(1, command, stderr=b"fluidsynth: bad soundfont\n")
+
+    monkeypatch.setattr(audio.shutil, "which", lambda _: "/usr/bin/fluidsynth")
+    monkeypatch.setattr(audio.subprocess, "run", fail)
+    with pytest.raises(RuntimeError, match="bad soundfont"):
+        audio.synthesize(tmp_path / "a.mid", soundfont, tmp_path / "a.wav")
