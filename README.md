@@ -62,6 +62,7 @@ Empieza en [docs/](docs/README.md):
 
 - [Plan y fases](docs/plan.md)
 - [Cómo funciona el pipeline](docs/pipeline.md)
+- [Arquitectura: cómo está hoy el código](docs/arquitectura/README.md)
 - [Mi setup](docs/setup.md)
 - [Integración con n8n y Google Drive](docs/n8n-drive.md)
 - [Configuración](docs/configuracion.md)
