@@ -66,3 +66,71 @@ def test_tile_reaches_the_keyboard_at_onset():
     assert np.abs(renderer.frame(2.0)[row, x].astype(int) - empty).sum() > 100
     # half a second earlier the tile is still above that row
     assert np.abs(renderer.frame(1.5)[row, x].astype(int) - empty).sum() < 40
+
+
+def test_vivid_theme_varies_color_by_pitch_and_keeps_hands_apart():
+    import colorsys
+
+    from piano_video.themes import THEMES
+
+    vivid = THEMES["vivid"]
+    hue = lambda rgb: colorsys.rgb_to_hsv(*(c / 255 for c in rgb))[0] * 360
+    assert vivid.color(60, "right") != vivid.color(84, "right")
+    # left hand stays in cool hues, right hand in warm ones
+    assert all(130 <= hue(vivid.color(p, "left")) <= 275 for p in range(21, 109))
+    assert all(hue(vivid.color(p, "right")) >= 295 or hue(vivid.color(p, "right")) <= 60 for p in range(21, 109))
+
+
+def test_vivid_key_still_lights_exactly_at_onset():
+    renderer = make_renderer(fps=60, theme="vivid")
+    key = renderer.keys[60]
+    x, y = int((key.x0 + key.x1) / 2), 360 - 6
+    before, at = renderer.frame(2.0 - 1 / 60), renderer.frame(2.0)
+    assert np.abs(before[y, x].astype(int) - at[y, x].astype(int)).sum() > 60
+
+
+def test_cards_never_reach_the_played_keys():
+    from piano_video.narration import Card
+
+    notes = [Note(2.0, 0.5, 45, 80, "a"), Note(2.0, 0.5, 93, 80, "b")]
+    cards = [Card(-2.0, 4.0, "left", "Texto largo de prueba", "A long test text")]
+    plain = TilesRenderer(notes, 1920, 1080, "T", "C", duration=10.0)
+    narrated = TilesRenderer(notes, 1920, 1080, "T", "C", duration=10.0, cards=cards)
+    changed = np.argwhere(np.abs(plain.frame(2.5).astype(int) - narrated.frame(2.5)).sum(axis=2) > 0)
+    assert len(changed)
+    assert changed[:, 1].max() < narrated.keys[45].x0
+
+
+def test_card_without_room_is_rejected():
+    import pytest
+
+    from piano_video.narration import Card
+
+    with pytest.raises(ValueError, match="espacio"):
+        TilesRenderer(
+            [Note(2.0, 0.5, 22, 80, "a")], 640, 360, "T", "C",
+            cards=[Card(0, 6, "left", "a", "b")],
+        )
+
+
+def key_pixel(renderer, pitch, t):
+    """Color near the bottom of a white key."""
+    key = renderer.keys[pitch]
+    return renderer.frame(t)[renderer.height - 6, int((key.x0 + key.x1) / 2)].astype(int)
+
+
+def test_vivid_key_keeps_an_afterglow_that_fades_after_release():
+    renderer = make_renderer(fps=60, theme="vivid")  # released at 2.5 s
+    idle = key_pixel(renderer, 60, 1.0)
+    early = np.abs(key_pixel(renderer, 60, 2.55) - idle).sum()
+    later = np.abs(key_pixel(renderer, 60, 2.8) - idle).sum()
+    assert early > 120
+    assert later < early
+    assert np.abs(key_pixel(renderer, 60, 3.6) - idle).sum() < 12
+
+
+def test_vivid_halo_spills_onto_the_neighbouring_key_only_once_struck():
+    renderer = make_renderer(fps=60, theme="vivid")
+    idle = key_pixel(renderer, 62, 1.0)
+    assert np.abs(key_pixel(renderer, 62, 2.0 - 1 / 60) - idle).sum() < 12
+    assert np.abs(key_pixel(renderer, 62, 2.0) - idle).sum() > 30

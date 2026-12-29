@@ -7,6 +7,9 @@ height = 1080
 fps = 60
 mode = "score"
 
+[style]
+theme = "calm"  # "calm" o "vivid" (solo en modo "tiles")
+
 [audio]
 source = "synth"  # "synth" (FluidSynth) o "file" (audio grabado)
 soundfont = "/usr/share/sounds/sf2/FluidR3_GM.sf2"

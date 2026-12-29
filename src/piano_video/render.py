@@ -10,7 +10,7 @@ import numpy as np
 from piano_video.audio import Note, decode, pad_wav, read_notes, read_samples, synthesize
 from piano_video.audio_sync import SAMPLE_RATE, AudioAlignment, estimate_alignment
 from piano_video.config import Piece
-from piano_video.video import encode, frame_count, run_lengths
+from piano_video.video import encode, frame_count, gain_for_peak, run_lengths, true_peak
 
 TAIL_SECONDS = 2.0
 LEAD_SECONDS = 3.5  # time for the first tiles to fall before they sound
@@ -43,6 +43,8 @@ def render(piece: Piece, output_dir: Path, log: Log = print) -> Path:
         log(f"{len(notes)} notas, {duration:.1f} s, {len(times)} cuadros, entrada de {lead:.2f} s")
 
         if video["mode"] == "score":
+            if piece.narration:
+                log("AVISO: narration.toml solo se muestra en el modo tiles")
 
             def to_midi(t: float) -> float:
                 return alignment.to_midi(t - lead)
@@ -54,7 +56,9 @@ def render(piece: Piece, output_dir: Path, log: Log = print) -> Path:
         log(f"generando {output}")
         padded = Path(tmp) / "padded.wav"
         pad_wav(wav, padded, lead, duration)
-        encode(frames, padded, output, width, height, fps, duration)
+        gain = gain_for_peak(true_peak(padded))
+        log(f"ganancia constante de audio: {gain:+.2f} dB")
+        encode(frames, padded, output, width, height, fps, duration, gain)
     return output
 
 
@@ -146,6 +150,7 @@ def _tiles_frames(
     renderer = TilesRenderer(
         notes, video["width"], video["height"], info["title"], info["composer"],
         hands=assign_hands(notes, hands), beats=beats, fps=video["fps"], duration=duration,
+        theme=piece.settings["style"]["theme"], cards=piece.narration,
     )
     return renderer.frames(times)
 

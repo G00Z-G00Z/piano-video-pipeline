@@ -9,20 +9,23 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from piano_video.audio import Note
+from piano_video.narration import (
+    CARD_MARGIN, CARD_WIDTH, MIN_CARD_WIDTH, Card, card_image, free_widths, opacity,
+)
+from piano_video.night import NightSky
 from piano_video.text import font, serif_font
+from piano_video.themes import THEMES, hsv
 
 LOWEST, HIGHEST = 21, 108  # A0 .. C8
 BLACK_PITCH_CLASSES = {1, 3, 6, 8, 10}
 
-BACKGROUND_TOP, BACKGROUND_BOTTOM = (9, 11, 22), (27, 22, 44)
-COLORS = {"right": (64, 208, 214), "left": (255, 154, 108)}
 WHITE = (255, 255, 255)
-GLOW_PAD = 20
-SPARK_LIFE = 0.5
-SPARK_COUNT = 10
+HALO_ABOVE = 210  # pixels at 1080p that a lit key's halo rises above the keyboard
+AFTERGLOW = 0.22  # decay time of a released key, in seconds
+AFTERGLOW_LIFE = 0.7
 
 
 @dataclass(frozen=True)
@@ -107,8 +110,11 @@ class TilesRenderer:
         beats: Sequence[float] = (),
         fps: int = 60,
         duration: float | None = None,
+        theme: str = "calm",
+        cards: Sequence[Card] = (),
     ):
         self.notes = list(notes)
+        self.theme = THEMES[theme]
         self.hands = list(hands) if hands else split_hands([n.pitch for n in self.notes])
         self.ends = visual_ends(self.notes)
         self.width, self.height, self.fps = width, height, fps
@@ -122,6 +128,8 @@ class TilesRenderer:
         self.step = max(1, round(self.keyboard_top / 3.3 / fps))
         self.pixels_per_second = self.step * fps
         self.lookahead = self.keyboard_top / self.pixels_per_second
+        self.glow_pad = self._px(self.theme.glow_blur * 2.5)
+        self.sky = NightSky(width, height, self.keyboard_top) if self.theme.effects else None
         self.background = self._background()
         self.keyboard = self._keyboard()
         self.header = self._header(title, composer)
@@ -129,6 +137,28 @@ class TilesRenderer:
         self._tile = lru_cache(maxsize=None)(self._tile_sprite)
         self._bloom = lru_cache(maxsize=None)(self._bloom_sprite)
         self._spark = lru_cache(maxsize=None)(self._spark_sprite)
+        self._beam = lru_cache(maxsize=None)(self._beam_sprite)
+        self._ring = lru_cache(maxsize=None)(self._ring_sprite)
+        self._halo = lru_cache(maxsize=None)(self._halo_sprite)
+        self.cards = self._cards(cards)
+        if self.theme.effects:
+            self.hit_line = self._hit_line()
+
+    def _cards(self, cards: Sequence[Card]) -> list[tuple[Card, Image.Image, int]]:
+        """Card images and their column, placed beside every key the piece plays."""
+        if not cards:
+            return []
+        free = dict(zip(("left", "right"), free_widths([n.pitch for n in self.notes if n.pitch in self.keys], self.width)))
+        margin = self._px(CARD_MARGIN)
+        accents = (self.theme.hands["left"], self.theme.hands["right"])
+        placed = []
+        for card in cards:
+            width = min(self._px(CARD_WIDTH), int(free[card.side]) - 2 * margin)
+            if width < self._px(MIN_CARD_WIDTH):
+                raise ValueError(f"no hay espacio para tarjetas en el lado {card.side!r}: usa el otro lado")
+            x = margin if card.side == "left" else self.width - margin - width
+            placed.append((card, card_image(card, width, self.unit, accents), x))
+        return placed
 
     def _px(self, value: float) -> int:
         return max(1, round(value * self.unit))
@@ -136,7 +166,7 @@ class TilesRenderer:
     # static layers
 
     def _background(self) -> Image.Image:
-        image = _gradient(self.width, self.height, BACKGROUND_TOP, BACKGROUND_BOTTOM).convert("RGBA")
+        image = _gradient(self.width, self.height, *self.theme.background).convert("RGBA")
         lines = Image.new("RGBA", image.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(lines)
         for pitch, key in self.keys.items():
@@ -145,12 +175,15 @@ class TilesRenderer:
                 x = round(key.x0)
                 draw.line((x, 0, x, self.keyboard_top), fill=(190, 200, 255, alpha), width=self._px(1.5))
         image.alpha_composite(lines)
-        return image.convert("RGB")
+        image = image.convert("RGB")
+        return self.sky.bake(image) if self.sky else image
 
     def _keyboard(self) -> Image.Image:
         width, height = self.width, self.keyboard_h
         keys = Image.new("RGB", (width, height), (6, 6, 10))
-        face = _gradient(width, height, (206, 208, 216), (248, 248, 250))
+        # the vivid keyboard is dimmed to moonlight so lit keys can shine
+        shades = ((112, 108, 146), (172, 168, 204)) if self.theme.effects else ((206, 208, 216), (248, 248, 250))
+        face = _gradient(width, height, *shades)
         white_mask = Image.new("L", (width, height), 0)
         draw = ImageDraw.Draw(white_mask)
         for key in self.keys.values():
@@ -179,9 +212,10 @@ class TilesRenderer:
 
     def _header(self, title: str, composer: str) -> Image.Image:
         width, height = self.width, round(self.height * 0.24)
-        layer = Image.new("RGBA", (width, height), (*BACKGROUND_TOP, 0))
+        layer = Image.new("RGBA", (width, height), (*self.theme.background[0], 0))
         scrim = Image.new("L", (1, height))
-        scrim.putdata([round(232 * (1 - (i / height) ** 4)) for i in range(height)])
+        strength = 205 if self.theme.effects else 232
+        scrim.putdata([round(strength * (1 - (i / height) ** 4)) for i in range(height)])
         layer.putalpha(scrim.resize((width, height)))
         draw = ImageDraw.Draw(layer)
         draw.text(
@@ -191,7 +225,7 @@ class TilesRenderer:
         rule_y, half = round(height * 0.52), self._px(60)
         draw.line(
             (width / 2 - half, rule_y, width / 2 + half, rule_y),
-            fill=(*_mix(COLORS["left"], COLORS["right"], 0.5), 190), width=self._px(2),
+            fill=(*_mix(self.theme.hands["left"], self.theme.hands["right"], 0.5), 190), width=self._px(2),
         )
         spacing, name = self._px(6), composer.upper()
         small = font(self._px(24))
@@ -204,11 +238,10 @@ class TilesRenderer:
 
     # sprites
 
-    def _tile_sprite(self, width: int, height: int, hand: str, black: bool) -> Image.Image:
-        color = COLORS[hand]
+    def _tile_sprite(self, width: int, height: int, color, black: bool) -> Image.Image:
         if black:
             color = _mix(color, (20, 16, 50), 0.28)
-        pad, s = GLOW_PAD, 3  # supersampling
+        pad, s = self.glow_pad, 3  # supersampling
         size = (width + 2 * pad, height + 2 * pad)
         box = (pad * s, pad * s, (pad + width) * s - 1, (pad + height) * s - 1)
         radius = min(self._px(9), width // 2, height // 2) * s
@@ -217,9 +250,9 @@ class TilesRenderer:
         ImageDraw.Draw(mask).rounded_rectangle(box, radius=radius, fill=255)
         mask = mask.resize(size, Image.LANCZOS)
 
-        glow = mask.filter(ImageFilter.GaussianBlur(self._px(8)))
+        glow = mask.filter(ImageFilter.GaussianBlur(self._px(self.theme.glow_blur)))
         sprite = Image.new("RGBA", size, (*color, 0))
-        sprite.putalpha(glow.point(lambda a: round(a * 0.7)))
+        sprite.putalpha(glow.point(lambda a: round(a * self.theme.glow_strength)))
 
         body = Image.new("RGBA", size, (*color, 0))
         ramp = _gradient(size[0], height, _mix(color, (30, 20, 70), 0.35), _mix(color, WHITE, 0.18))
@@ -232,14 +265,22 @@ class TilesRenderer:
         draw.rectangle((0, pad + height - cap, size[0], pad + height), fill=_mix(color, WHITE, 0.7))
         body.putalpha(mask)
         sprite.alpha_composite(body)
+        if self.theme.effects:  # bright neon rim
+            rim = ImageDraw.Draw(sprite)
+            rim.rounded_rectangle(
+                (pad, pad, pad + width - 1, pad + height - 1), radius=radius // s,
+                outline=(*_mix(color, WHITE, 0.6), 255), width=self._px(2),
+            )
         return sprite
 
-    def _lit_key(self, pitch: int, hand: str) -> tuple[Image.Image, int]:
-        key, color = self.keys[pitch], COLORS[hand]
+    def _lit_key(self, pitch: int, color) -> tuple[Image.Image, int]:
+        key = self.keys[pitch]
         x0 = round(key.x0) + (0 if key.black else 1)
         width = max(1, round(key.x1) - (0 if key.black else 1) - x0 + 1)
         height = self._black_height() + 1 if key.black else self.keyboard_h - self._px(4) + 1
         ramp = _gradient(width, height, _mix(color, WHITE, 0.55), color).convert("RGBA")
+        if self.theme.effects:
+            ramp = self._shine(width, height, color)
         mask = Image.new("L", (width, height), 0)
         draw = ImageDraw.Draw(mask)
         draw.rounded_rectangle((0, -10, width - 1, height - 1), radius=self._px(5), fill=255)
@@ -253,17 +294,89 @@ class TilesRenderer:
         ramp.putalpha(mask)
         return ramp, x0
 
-    def _bloom_sprite(self, hand: str, level: int) -> Image.Image:
+    def _shine(self, width: int, height: int, color) -> Image.Image:
+        """Surface of a lit key: white-hot core, saturated rim and a glossy streak."""
+        x = np.linspace(-1, 1, width)[None, :]
+        y = np.linspace(0, 1, height)[:, None]
+        core = np.exp(-((x / 0.75) ** 2 + ((y - 0.62) / 0.42) ** 2))
+        gloss = np.exp(-(((x + 0.52) / 0.14) ** 2)) * np.clip(np.sin(np.pi * np.clip(y * 1.05, 0, 1)), 0, 1)
+        lip = np.exp(-(((y - 0.93) / 0.035) ** 2)) * np.ones_like(x)
+        white = np.clip(0.92 * core + 0.75 * gloss + 0.7 * lip, 0, 1)[..., None]
+        rgb = np.array(color) * (1 - white) + 255 * white
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).convert("RGBA")
+
+    def _halo_sprite(self, pitch: int, color, level: int) -> tuple[Image.Image, int, int]:
+        """Light around a struck key, to be screened over the keys and the sky.
+        Returns the RGB sprite and its position."""
+        key = self.keys[pitch]
+        center = (key.x0 + key.x1) / 2
+        half, above = self._px(200), self._px(HALO_ABOVE)
+        length = self._black_height() if key.black else self.keyboard_h
+        x0, y0 = round(center) - half, self.keyboard_top - above
+        size = (2 * half, above + self.keyboard_h)
+
+        shape = Image.new("L", size, 0)
+        ImageDraw.Draw(shape).rounded_rectangle(
+            (round(key.x0) - x0, above, round(key.x1) - x0, above + length), radius=self._px(6), fill=255
+        )
+        aura = np.asarray(shape.filter(ImageFilter.GaussianBlur(self._px(13))), dtype=np.float64) / 255
+
+        dx = np.arange(size[0])[None, :] - (center - x0)
+        dy = np.arange(size[1])[:, None] - (above + self._px(18))
+        wide = np.exp(-((dx / self._px(96)) ** 2 + (dy / np.where(dy < 0, self._px(105), self._px(125))) ** 2))
+        hot = np.exp(-((dx / self._px(30)) ** 2 + (dy / self._px(24)) ** 2))
+        # fade to nothing at the sprite's border so no rectangle shows
+        edge = np.clip((half - np.abs(dx)) / self._px(50), 0, 1) * np.clip((dy + above) / self._px(60), 0, 1)
+        tinted = (np.clip(0.9 * aura + 0.8 * wide, 0, 1) * edge)[..., None] * np.array(color)
+        light = tinted + (0.85 * hot)[..., None] * np.array(_mix(color, WHITE, 0.75))
+        light = np.clip(light * (level / 10), 0, 255)
+        return Image.fromarray(light.astype(np.uint8)), x0, y0
+
+    def _bloom_sprite(self, color, level: int) -> Image.Image:
         size = (self._px(150), self._px(130))
-        sprite = Image.new("RGBA", size, (*_mix(COLORS[hand], WHITE, 0.25), 0))
+        sprite = Image.new("RGBA", size, (*_mix(color, WHITE, 0.25), 0))
         sprite.putalpha(_radial(*size, strength=level / 10))
         return sprite
 
-    def _spark_sprite(self, hand: str, level: int) -> Image.Image:
+    def _spark_sprite(self, color, level: int) -> Image.Image:
         size = self._px(14)
-        sprite = Image.new("RGBA", (size, size), (*_mix(COLORS[hand], WHITE, 0.55), 0))
+        sprite = Image.new("RGBA", (size, size), (*_mix(color, WHITE, 0.4), 0))
         sprite.putalpha(_radial(size, size, strength=min(1.0, level / 6 * 1.6)))
         return sprite
+
+    def _beam_sprite(self, color, width: int, level: int) -> Image.Image:
+        """Column of light rising from a lit key, fading upward and to the sides."""
+        height = round(self.keyboard_top * 0.5)
+        across = np.exp(-(np.linspace(-1, 1, width) ** 2) * 4)
+        up = np.linspace(0, 1, height) ** 2.2
+        alpha = np.outer(up, across) * (level / 10) * 220
+        sprite = Image.new("RGBA", (width, height), (*_mix(color, WHITE, 0.2), 0))
+        sprite.putalpha(Image.fromarray(alpha.astype(np.uint8)))
+        return sprite
+
+    def _ring_sprite(self, color, step: int) -> Image.Image:
+        """Ripple that grows and fades after a hit (step 0..11)."""
+        width = self._px(40 + step * 11)
+        height = max(4, width // 2)
+        sprite = Image.new("RGBA", (width, height), (*_mix(color, WHITE, 0.45), 0))
+        mask = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(mask).ellipse(
+            (2, 2, width - 3, height - 3), outline=round(200 * (1 - step / 12)), width=self._px(3)
+        )
+        sprite.putalpha(mask.filter(ImageFilter.GaussianBlur(self._px(1))))
+        return sprite
+
+    def _hit_line(self) -> Image.Image:
+        """Glowing rainbow strip along the top of the keyboard, twice as wide so it can scroll."""
+        height = self._px(36)
+        hues = np.array([hsv(h, 0.75, 1.0) for h in range(360)], dtype=np.float64)
+        columns = hues[(np.arange(self.width) * 360 // self.width) % 360]
+        rgb = np.broadcast_to(np.concatenate([columns, columns])[None], (height, 2 * self.width, 3))
+        distance = np.abs(np.arange(height) - (height - self._px(3)))
+        alpha = np.clip(np.exp(-distance / self._px(7)) * 190, 0, 255)
+        alpha[distance <= self._px(2)] = 255
+        rgba = np.dstack([rgb, np.broadcast_to(alpha[:, None], (height, 2 * self.width))])
+        return Image.fromarray(rgba.astype(np.uint8))
 
     # frames
 
@@ -277,15 +390,61 @@ class TilesRenderer:
             if note.onset < now < end and note.pitch in self.keys
         }
 
+    def glow_levels(self, t: float) -> dict[int, tuple[int, int]]:
+        """Shining keys: pitch -> (note index, intensity 1..10). A held key flashes
+        at full intensity and settles; a released one keeps a short afterglow."""
+        now = t + 0.5 / self.fps
+        levels: dict[int, tuple[int, int]] = {}
+        for i, (note, end) in enumerate(zip(self.notes, self.ends)):
+            if not note.onset < now < end + AFTERGLOW_LIFE or note.pitch not in self.keys:
+                continue
+            held = 7 + 3 * np.exp(-max(min(t, end) - note.onset, 0) / 0.18)
+            level = round(held if now < end else held * np.exp(-max(t - end, 0) / AFTERGLOW))
+            if level >= 1 and (now < end or note.pitch not in levels):
+                levels[note.pitch] = (i, level)
+        return levels
+
     def frame(self, t: float) -> np.ndarray:
         image = self.background.copy()
+        if self.sky:
+            image = self.sky.draw(image, t)
         self._draw_beats(image, t)
+        if self.theme.effects:
+            self._draw_beams(image, t)
         self._draw_tiles(image, t)
         image.paste(self.keyboard, (0, self.keyboard_top))
         self._draw_hits(image, t)
         self._draw_header(image, t)
+        self._draw_cards(image, t)
         self._draw_progress(image, t)
         return np.asarray(image)
+
+    def _draw_beams(self, image: Image.Image, t: float) -> None:
+        for pitch, i in self.pressed(t).items():
+            key = self.keys[pitch]
+            flash = np.exp(-max(t - self.notes[i].onset, 0) / 0.35)
+            width = round((key.x1 - key.x0) * (3.4 if key.black else 2.4))
+            beam = self._beam(self._color(i), width, round(5 + 5 * flash))
+            x = round((key.x0 + key.x1 - width) / 2)
+            image.paste(beam, (x, self.keyboard_top - beam.height), beam)
+
+    def _draw_cards(self, image: Image.Image, t: float) -> None:
+        if not self.cards:
+            return
+        moment = t - min(note.onset for note in self.notes)  # seconds of the piece
+        for card, picture, x in self.cards:
+            alpha = opacity(card, moment)
+            if alpha <= 0:
+                continue
+            mask = picture.getchannel("A")
+            if alpha < 1:
+                mask = mask.point(lambda a: round(a * alpha))
+            slide = round((1 - alpha) * self._px(28)) * (-1 if card.side == "left" else 1)
+            y = round(self.height * 0.45) - picture.height // 2
+            image.paste(picture, (x + slide, y), mask)
+
+    def _color(self, i: int):
+        return self.theme.color(self.notes[i].pitch, self.hands[i])
 
     def _y(self, moment: float, t: float) -> int:
         """Screen row of a moment in time; it reaches the keyboard exactly at it."""
@@ -300,49 +459,84 @@ class TilesRenderer:
 
     def _draw_tiles(self, image: Image.Image, t: float) -> None:
         visible = []
-        for note, end, hand in zip(self.notes, self.ends, self.hands):
+        for i, (note, end) in enumerate(zip(self.notes, self.ends)):
             key = self.keys.get(note.pitch)
             if key is not None and end > t and note.onset < t + self.lookahead + 0.2:
-                visible.append((key.black, note.onset, end, key, hand))
+                visible.append((key.black, note.onset, end, key, self._color(i)))
         # black-key notes go on top of their white neighbours
-        for black, onset, end, key, hand in sorted(visible, key=lambda item: item[:2]):
+        for black, onset, end, key, color in sorted(visible, key=lambda item: item[:2]):
             inset = self._px(1 if black else 3)
             x0, width = round(key.x0) + inset, max(2, round(key.x1) - round(key.x0) - 2 * inset)
             height = max(2, round((end - onset) * self.pixels_per_second))
-            sprite = self._tile(width, height, hand, black)
-            image.paste(sprite, (x0 - GLOW_PAD, self._y(onset, t) - height - GLOW_PAD), sprite)
+            sprite = self._tile(width, height, color, black)
+            image.paste(sprite, (x0 - self.glow_pad, self._y(onset, t) - height - self.glow_pad), sprite)
 
     def _draw_hits(self, image: Image.Image, t: float) -> None:
         top = self.keyboard_top
-        image.paste((120, 104, 170), (0, top - self._px(3), self.width, top))
+        if self.theme.effects:
+            shift = round(t * 60 * self.unit) % self.width
+            strip = self.hit_line.crop((shift, 0, shift + self.width, self.hit_line.height))
+            image.paste(strip, (0, top - strip.height), strip)
+        else:
+            image.paste((120, 104, 170), (0, top - self._px(3), self.width, top))
         pressed = self.pressed(t)
-        for pitch, i in sorted(pressed.items(), key=lambda item: self.keys[item[0]].black):
-            sprite, x0 = self._lit(pitch, self.hands[i])
-            image.paste(sprite, (x0, top), sprite)
+        glowing = {pitch: (i, 10) for pitch, i in pressed.items()}
+        if self.theme.effects:
+            glowing = self.glow_levels(t)
+        for pitch, (i, level) in sorted(glowing.items(), key=lambda item: self.keys[item[0]].black):
+            sprite, x0 = self._lit(pitch, self._color(i))
+            mask = sprite if pitch in pressed else sprite.getchannel("A").point(lambda a: a * level // 10)
+            image.paste(sprite, (x0, top), mask)
+        if self.theme.effects:
+            for pitch, (i, level) in glowing.items():
+                halo, x, y = self._halo(pitch, self._color(i), level)
+                box = (x, y, x + halo.width, y + halo.height)
+                image.paste(ImageChops.screen(image.crop(box), halo), box)
         for pitch, i in pressed.items():
             key = self.keys[pitch]
-            flash = np.exp(-max(t - self.notes[i].onset, 0) / 0.18)
-            bloom = self._bloom(self.hands[i], round(5 + 5 * flash))
-            center = round((key.x0 + key.x1) / 2)
-            image.paste(bloom, (center - bloom.width // 2, top - bloom.height // 2), bloom)
+            if not self.theme.effects:
+                flash = np.exp(-max(t - self.notes[i].onset, 0) / 0.18)
+                bloom = self._bloom(self._color(i), round(5 + 5 * flash))
+                center = round((key.x0 + key.x1) / 2)
+                image.paste(bloom, (center - bloom.width // 2, top - bloom.height // 2), bloom)
             line = (round(key.x0), top - self._px(3), round(key.x1), top)
-            image.paste(_mix(COLORS[self.hands[i]], WHITE, 0.6), line)
+            image.paste(_mix(self._color(i), WHITE, 0.6), line)
         self._draw_sparks(image, t)
 
     def _draw_sparks(self, image: Image.Image, t: float) -> None:
+        life, count = self.theme.spark_life, self.theme.spark_count
         for i, note in enumerate(self.notes):
             age = t + 0.5 / self.fps - note.onset
-            if not 0 <= age < SPARK_LIFE or note.pitch not in self.keys:
+            if not 0 <= age < life or note.pitch not in self.keys:
                 continue
             key = self.keys[note.pitch]
+            center = (key.x0 + key.x1) / 2
+            color = self._color(i)
             rng = np.random.default_rng(i)
-            angles = rng.uniform(-1.1, 1.1, SPARK_COUNT)
-            speeds = rng.uniform(90, 300, SPARK_COUNT) * self.unit
-            x = (key.x0 + key.x1) / 2 + np.sin(angles) * speeds * age
-            y = self.keyboard_top - np.cos(angles) * speeds * age + 240 * self.unit * age**2
-            sprite = self._spark(self.hands[i], max(1, round(6 * (1 - age / SPARK_LIFE))))
-            for px, py in zip(x, y):
-                image.paste(sprite, (round(px) - sprite.width // 2, round(py) - sprite.height // 2), sprite)
+            angles = rng.uniform(-1.1, 1.1, count)
+            speeds = rng.uniform(90, 300 if not self.theme.effects else 420, count) * self.unit
+            colors = [color] * count
+            trail = (0.0,)
+            if self.theme.effects:
+                palette = (color, _mix(color, WHITE, 0.6), _mix(color, (255, 215, 90), 0.55))
+                colors = [palette[n % 3] for n in range(count)]
+                trail = (0.0, 0.035, 0.07)
+                step = int(age / 0.4 * 12)
+                if step < 12:
+                    ring = self._ring(color, step)
+                    image.paste(ring, (round(center) - ring.width // 2, self.keyboard_top - ring.height // 2), ring)
+            for lag, delay in enumerate(trail):
+                then = age - delay
+                if then < 0:
+                    continue
+                x = center + np.sin(angles) * speeds * then
+                y = self.keyboard_top - np.cos(angles) * speeds * then + 240 * self.unit * then**2
+                level = round(6 * (1 - age / life)) - 2 * lag
+                if level < 1:
+                    continue
+                for px, py, tint in zip(x, y, colors):
+                    sprite = self._spark(tint, level)
+                    image.paste(sprite, (round(px) - sprite.width // 2, round(py) - sprite.height // 2), sprite)
 
     def _draw_header(self, image: Image.Image, t: float) -> None:
         alpha = max(_fade(t, 0.1, 8.0, 1.0), _fade(t, self.duration - 3.5, self.duration + 10, 1.2))
@@ -358,9 +552,10 @@ class TilesRenderer:
         image.paste((38, 36, 62), (0, 0, self.width, height))
         done = round(self.width * min(max(t / self.duration, 0), 1))
         if done:
-            ramp = _gradient(self.width, height, COLORS["left"], COLORS["left"])
+            left, right = self.theme.hands["left"], self.theme.hands["right"]
+            ramp = _gradient(self.width, height, left, left)
             blend = Image.linear_gradient("L").rotate(90).resize((self.width, height))
-            ramp.paste(COLORS["right"], (0, 0), blend)
+            ramp.paste(right, (0, 0), blend)
             image.paste(ramp.crop((0, 0, done, height)), (0, 0))
 
     def frames(self, times: Sequence[float]) -> Iterator[np.ndarray]:

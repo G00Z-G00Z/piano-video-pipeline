@@ -64,6 +64,7 @@ Empieza en [docs/](docs/README.md):
 - [Mi setup](docs/setup.md)
 - [Integración con n8n y Google Drive](docs/n8n-drive.md)
 - [Configuración](docs/configuracion.md)
+- [Guion del Arabesque (borrador)](docs/guion-arabesque.md)
 - [Docker y nube](docs/docker.md)
 - [Investigación de herramientas](docs/investigacion.md)
 

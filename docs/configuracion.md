@@ -13,6 +13,7 @@ Hay dos niveles, ambos en TOML:
 | --- | --- | --- |
 | `video.width`, `video.height`, `video.fps` | Formato de salida | enteros positivos |
 | `video.mode` | Qué se ve | `score` (partitura) o `tiles` (notas cayendo) |
+| `style.theme` | Aspecto del modo `tiles` | `calm` (sobrio, por defecto) o `vivid` (colores por nota, teclas con halo y cielo nocturno) |
 | `audio.source` | De dónde sale el sonido | `synth` (FluidSynth desde el MIDI) o `file` (audio grabado) |
 | `audio.soundfont` | Sonido de piano para `synth` (ruta dentro del contenedor) | ruta a un `.sf2` |
 | `audio.file` | Audio para `file`, relativo a la carpeta de la pieza | mp3, wav o lo que lea ffmpeg |
@@ -34,14 +35,34 @@ score = "score.musicxml"        # necesario si video.mode = "score"; en "tiles" 
 [video]                          # opcional: sobrescribe el canal
 mode = "tiles"
 
+[style]                          # opcional: tema del modo tiles
+theme = "vivid"
+
 [audio]                          # opcional: audio grabado en vez de sintetizado
 source = "file"
 file = "recording.mp3"           # no va en git
 ```
 
+## Narración
+
+Si la carpeta de la pieza tiene `narration.toml`, el modo `tiles` muestra tarjetas a los lados con texto en español y el inglés debajo. Sin el archivo no hay narración; en modo `score` se ignora.
+
+```toml
+[[card]]
+start = -3.0        # segundos de la pieza: 0 es la primera nota
+end = 7.5
+side = "left"       # "left" o "right"
+es = "Texto en español."
+en = "English text."
+```
+
+Reglas que revisa `validate`: textos no vacíos, máximo 15 caracteres por segundo (sin contar 0.6 s de aparición y salida) y una sola tarjeta a la vez. Al renderizar, la tarjeta se coloca fuera de las teclas que toca la pieza; si ese lado no tiene espacio, el render falla y hay que usar el otro.
+
+El guion del Arabesque está en [guion-arabesque.md](guion-arabesque.md).
+
 ## Lo que falta
 
-Se agregarán aquí, conforme existan, la carpeta de entrada local o de Drive, la cuenta de YouTube y el estilo del texto en pantalla. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
+Se agregarán aquí, conforme existan, la carpeta de entrada local o de Drive, y la cuenta de YouTube. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
 
 ## Comandos
 
