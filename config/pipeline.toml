@@ -8,7 +8,10 @@ fps = 60
 mode = "score"
 
 [style]
-theme = "calm"  # "calm" o "vivid" (solo en modo "tiles")
+# Estilo por defecto de todas las canciones (modo "tiles"): un tema de themes/.
+# Cualquier valor del tema se puede cambiar aquí ([style.background], [style.effects]...)
+# y cada piece.toml puede volver a cambiarlo. Ver docs/configuracion.md
+theme = "calm"
 
 [audio]
 source = "synth"  # "synth" (FluidSynth) o "file" (audio grabado)

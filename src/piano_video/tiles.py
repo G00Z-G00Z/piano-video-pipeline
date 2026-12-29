@@ -9,20 +9,22 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
+from piano_video.arabesque import ArabesqueSky
 from piano_video.audio import Note
 from piano_video.narration import (
     CARD_MARGIN, CARD_WIDTH, MIN_CARD_WIDTH, Card, card_image, free_widths, opacity,
 )
 from piano_video.night import NightSky
-from piano_video.text import font, serif_font
-from piano_video.themes import THEMES, hsv
+from piano_video.text import font, serif_font, star_points
+from piano_video.themes import Theme, hsv
 
 LOWEST, HIGHEST = 21, 108  # A0 .. C8
 BLACK_PITCH_CLASSES = {1, 3, 6, 8, 10}
 
 WHITE = (255, 255, 255)
+SPARK_TINT = (255, 215, 90)
 HALO_ABOVE = 210  # pixels at 1080p that a lit key's halo rises above the keyboard
 AFTERGLOW = 0.22  # decay time of a released key, in seconds
 AFTERGLOW_LIFE = 0.7
@@ -87,6 +89,17 @@ def _gradient(width: int, height: int, top, bottom) -> Image.Image:
     return Image.fromarray(np.clip(column[:, None, :] + noise + 0.5, 0, 255).astype(np.uint8))
 
 
+def _picture(path, width: int, height: int, dim: float) -> Image.Image:
+    """A picture cropped to fill the frame and darkened."""
+    try:
+        with Image.open(path) as source:
+            picture = source.convert("RGB")
+    except OSError as error:
+        raise ValueError(f"no se pudo leer la imagen de fondo {path}: {error}") from None
+    picture = ImageOps.fit(picture, (width, height), Image.LANCZOS)
+    return picture.point(lambda v: round(v * (1 - dim)))
+
+
 def _radial(width: int, height: int, strength: float) -> Image.Image:
     """Soft elliptical alpha mask."""
     y, x = np.mgrid[-1 : 1 : height * 1j, -1 : 1 : width * 1j]
@@ -110,11 +123,13 @@ class TilesRenderer:
         beats: Sequence[float] = (),
         fps: int = 60,
         duration: float | None = None,
-        theme: str = "calm",
+        *,
+        theme: Theme,
         cards: Sequence[Card] = (),
     ):
         self.notes = list(notes)
-        self.theme = THEMES[theme]
+        self.theme = theme
+        self.ornament = theme.decoration == "arabesque"
         self.hands = list(hands) if hands else split_hands([n.pitch for n in self.notes])
         self.ends = visual_ends(self.notes)
         self.width, self.height, self.fps = width, height, fps
@@ -128,8 +143,11 @@ class TilesRenderer:
         self.step = max(1, round(self.keyboard_top / 3.3 / fps))
         self.pixels_per_second = self.step * fps
         self.lookahead = self.keyboard_top / self.pixels_per_second
-        self.glow_pad = self._px(self.theme.glow_blur * 2.5)
-        self.sky = NightSky(width, height, self.keyboard_top) if self.theme.effects else None
+        self.glow_pad = self._px(self.theme.glow_size * 2.5)
+        self.sky = None
+        if theme.decoration != "none":
+            sky = ArabesqueSky if self.ornament else NightSky
+            self.sky = sky(width, height, self.keyboard_top, theme.decoration_strength)
         self.background = self._background()
         self.keyboard = self._keyboard()
         self.header = self._header(title, composer)
@@ -141,7 +159,9 @@ class TilesRenderer:
         self._ring = lru_cache(maxsize=None)(self._ring_sprite)
         self._halo = lru_cache(maxsize=None)(self._halo_sprite)
         self.cards = self._cards(cards)
-        if self.theme.effects:
+        line = theme.hit_line
+        self.glowing_line = line == "rainbow" or (line != "off" and theme.key_halo)
+        if self.glowing_line:
             self.hit_line = self._hit_line()
 
     def _cards(self, cards: Sequence[Card]) -> list[tuple[Card, Image.Image, int]]:
@@ -150,14 +170,14 @@ class TilesRenderer:
             return []
         free = dict(zip(("left", "right"), free_widths([n.pitch for n in self.notes if n.pitch in self.keys], self.width)))
         margin = self._px(CARD_MARGIN)
-        accents = (self.theme.hands["left"], self.theme.hands["right"])
+        accents = (self.theme.hands["left"].accent, self.theme.hands["right"].accent)
         placed = []
         for card in cards:
             width = min(self._px(CARD_WIDTH), int(free[card.side]) - 2 * margin)
             if width < self._px(MIN_CARD_WIDTH):
                 raise ValueError(f"no hay espacio para tarjetas en el lado {card.side!r}: usa el otro lado")
             x = margin if card.side == "left" else self.width - margin - width
-            placed.append((card, card_image(card, width, self.unit, accents), x))
+            placed.append((card, card_image(card, width, self.unit, accents, self.ornament), x))
         return placed
 
     def _px(self, value: float) -> int:
@@ -166,7 +186,10 @@ class TilesRenderer:
     # static layers
 
     def _background(self) -> Image.Image:
-        image = _gradient(self.width, self.height, *self.theme.background).convert("RGBA")
+        if self.theme.image:
+            image = _picture(self.theme.image, self.width, self.height, self.theme.dim).convert("RGBA")
+        else:
+            image = _gradient(self.width, self.height, *self.theme.background).convert("RGBA")
         lines = Image.new("RGBA", image.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(lines)
         for pitch, key in self.keys.items():
@@ -182,7 +205,9 @@ class TilesRenderer:
         width, height = self.width, self.keyboard_h
         keys = Image.new("RGB", (width, height), (6, 6, 10))
         # the vivid keyboard is dimmed to moonlight so lit keys can shine
-        shades = ((112, 108, 146), (172, 168, 204)) if self.theme.effects else ((206, 208, 216), (248, 248, 250))
+        shades = ((112, 108, 146), (172, 168, 204)) if self.theme.key_halo else ((206, 208, 216), (248, 248, 250))
+        if self.ornament:
+            shades = ((141, 138, 128), (217, 210, 189))  # old ivory
         face = _gradient(width, height, *shades)
         white_mask = Image.new("L", (width, height), 0)
         draw = ImageDraw.Draw(white_mask)
@@ -211,10 +236,12 @@ class TilesRenderer:
         return round(self.keyboard_h * 0.62)
 
     def _header(self, title: str, composer: str) -> Image.Image:
+        if self.ornament:
+            return self._ornate_header(title, composer)
         width, height = self.width, round(self.height * 0.24)
         layer = Image.new("RGBA", (width, height), (*self.theme.background[0], 0))
         scrim = Image.new("L", (1, height))
-        strength = 205 if self.theme.effects else 232
+        strength = 205 if self.theme.key_halo else 232
         scrim.putdata([round(strength * (1 - (i / height) ** 4)) for i in range(height)])
         layer.putalpha(scrim.resize((width, height)))
         draw = ImageDraw.Draw(layer)
@@ -225,7 +252,7 @@ class TilesRenderer:
         rule_y, half = round(height * 0.52), self._px(60)
         draw.line(
             (width / 2 - half, rule_y, width / 2 + half, rule_y),
-            fill=(*_mix(self.theme.hands["left"], self.theme.hands["right"], 0.5), 190), width=self._px(2),
+            fill=(*_mix(self.theme.hands["left"].accent, self.theme.hands["right"].accent, 0.5), 190), width=self._px(2),
         )
         spacing, name = self._px(6), composer.upper()
         small = font(self._px(24))
@@ -234,6 +261,35 @@ class TilesRenderer:
         for char in name:
             draw.text((x, height * 0.66), char, font=small, fill=(178, 182, 204, 255), anchor="lm")
             x += draw.textlength(char, font=small) + spacing
+        return layer
+
+    def _ornate_header(self, title: str, composer: str) -> Image.Image:
+        """Ivory title over a gold rule with an eight-point star, spaced gold composer."""
+        width, height = self.width, round(self.height * 0.24)
+        ivory, gold = (248, 240, 216, 255), (224, 180, 88, 255)
+        scrim = Image.new("L", (1, height))
+        scrim.putdata([round(216 * (1 - (i / height) ** 4)) for i in range(height)])
+        layer = Image.new("RGBA", (width, height), (4, 11, 38, 0))
+        layer.putalpha(scrim.resize((width, height)))
+        ink = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(ink)
+        draw.text((width / 2, height * 0.32), title, font=serif_font(self._px(80)), fill=ivory, anchor="mm")
+        rule_y, gap, half = round(height * 0.52), self._px(22), self._px(150)
+        for side in (-1, 1):
+            draw.line(
+                (width / 2 + side * gap, rule_y, width / 2 + side * half, rule_y), fill=gold, width=self._px(2)
+            )
+            end = width / 2 + side * (half + self._px(8))
+            draw.polygon(star_points(end, rule_y, self._px(6), 4, 0.4), fill=gold)
+        draw.polygon(star_points(width / 2, rule_y, self._px(14), 8, 0.6), fill=gold)
+        spacing, name = self._px(6), composer.upper()
+        small = serif_font(self._px(28))
+        total = sum(draw.textlength(c, font=small) + spacing for c in name) - spacing
+        x = (width - total) / 2
+        for char in name:
+            draw.text((x, height * 0.67), char, font=small, fill=(230, 196, 116, 255), anchor="lm")
+            x += draw.textlength(char, font=small) + spacing
+        layer.alpha_composite(ink)
         return layer
 
     # sprites
@@ -250,9 +306,9 @@ class TilesRenderer:
         ImageDraw.Draw(mask).rounded_rectangle(box, radius=radius, fill=255)
         mask = mask.resize(size, Image.LANCZOS)
 
-        glow = mask.filter(ImageFilter.GaussianBlur(self._px(self.theme.glow_blur)))
+        glow = mask.filter(ImageFilter.GaussianBlur(self._px(self.theme.glow_size)))
         sprite = Image.new("RGBA", size, (*color, 0))
-        sprite.putalpha(glow.point(lambda a: round(a * self.theme.glow_strength)))
+        sprite.putalpha(glow.point(lambda a: round(a * self.theme.glow)))
 
         body = Image.new("RGBA", size, (*color, 0))
         ramp = _gradient(size[0], height, _mix(color, (30, 20, 70), 0.35), _mix(color, WHITE, 0.18))
@@ -265,7 +321,7 @@ class TilesRenderer:
         draw.rectangle((0, pad + height - cap, size[0], pad + height), fill=_mix(color, WHITE, 0.7))
         body.putalpha(mask)
         sprite.alpha_composite(body)
-        if self.theme.effects:  # bright neon rim
+        if self.theme.key_halo:  # bright neon rim
             rim = ImageDraw.Draw(sprite)
             rim.rounded_rectangle(
                 (pad, pad, pad + width - 1, pad + height - 1), radius=radius // s,
@@ -279,7 +335,7 @@ class TilesRenderer:
         width = max(1, round(key.x1) - (0 if key.black else 1) - x0 + 1)
         height = self._black_height() + 1 if key.black else self.keyboard_h - self._px(4) + 1
         ramp = _gradient(width, height, _mix(color, WHITE, 0.55), color).convert("RGBA")
-        if self.theme.effects:
+        if self.theme.key_halo:
             ramp = self._shine(width, height, color)
         mask = Image.new("L", (width, height), 0)
         draw = ImageDraw.Draw(mask)
@@ -369,8 +425,11 @@ class TilesRenderer:
     def _hit_line(self) -> Image.Image:
         """Glowing rainbow strip along the top of the keyboard, twice as wide so it can scroll."""
         height = self._px(36)
-        hues = np.array([hsv(h, 0.75, 1.0) for h in range(360)], dtype=np.float64)
-        columns = hues[(np.arange(self.width) * 360 // self.width) % 360]
+        if self.theme.hit_line == "rainbow":
+            hues = np.array([hsv(h, 0.75, 1.0) for h in range(360)], dtype=np.float64)
+            columns = hues[(np.arange(self.width) * 360 // self.width) % 360]
+        else:
+            columns = np.broadcast_to(np.array(self.theme.hit_line, dtype=np.float64), (self.width, 3))
         rgb = np.broadcast_to(np.concatenate([columns, columns])[None], (height, 2 * self.width, 3))
         distance = np.abs(np.arange(height) - (height - self._px(3)))
         alpha = np.clip(np.exp(-distance / self._px(7)) * 190, 0, 255)
@@ -409,7 +468,7 @@ class TilesRenderer:
         if self.sky:
             image = self.sky.draw(image, t)
         self._draw_beats(image, t)
-        if self.theme.effects:
+        if self.theme.beams:
             self._draw_beams(image, t)
         self._draw_tiles(image, t)
         image.paste(self.keyboard, (0, self.keyboard_top))
@@ -473,28 +532,28 @@ class TilesRenderer:
 
     def _draw_hits(self, image: Image.Image, t: float) -> None:
         top = self.keyboard_top
-        if self.theme.effects:
+        if self.glowing_line:
             shift = round(t * 60 * self.unit) % self.width
             strip = self.hit_line.crop((shift, 0, shift + self.width, self.hit_line.height))
             image.paste(strip, (0, top - strip.height), strip)
-        else:
-            image.paste((120, 104, 170), (0, top - self._px(3), self.width, top))
+        elif self.theme.hit_line != "off":
+            image.paste(self.theme.hit_line, (0, top - self._px(3), self.width, top))
         pressed = self.pressed(t)
         glowing = {pitch: (i, 10) for pitch, i in pressed.items()}
-        if self.theme.effects:
+        if self.theme.key_halo:
             glowing = self.glow_levels(t)
         for pitch, (i, level) in sorted(glowing.items(), key=lambda item: self.keys[item[0]].black):
             sprite, x0 = self._lit(pitch, self._color(i))
             mask = sprite if pitch in pressed else sprite.getchannel("A").point(lambda a: a * level // 10)
             image.paste(sprite, (x0, top), mask)
-        if self.theme.effects:
+        if self.theme.key_halo:
             for pitch, (i, level) in glowing.items():
                 halo, x, y = self._halo(pitch, self._color(i), level)
                 box = (x, y, x + halo.width, y + halo.height)
                 image.paste(ImageChops.screen(image.crop(box), halo), box)
         for pitch, i in pressed.items():
             key = self.keys[pitch]
-            if not self.theme.effects:
+            if not self.theme.key_halo:
                 flash = np.exp(-max(t - self.notes[i].onset, 0) / 0.18)
                 bloom = self._bloom(self._color(i), round(5 + 5 * flash))
                 center = round((key.x0 + key.x1) / 2)
@@ -504,7 +563,7 @@ class TilesRenderer:
         self._draw_sparks(image, t)
 
     def _draw_sparks(self, image: Image.Image, t: float) -> None:
-        life, count = self.theme.spark_life, self.theme.spark_count
+        life, count = self.theme.spark_life, self.theme.sparks
         for i, note in enumerate(self.notes):
             age = t + 0.5 / self.fps - note.onset
             if not 0 <= age < life or note.pitch not in self.keys:
@@ -514,17 +573,17 @@ class TilesRenderer:
             color = self._color(i)
             rng = np.random.default_rng(i)
             angles = rng.uniform(-1.1, 1.1, count)
-            speeds = rng.uniform(90, 300 if not self.theme.effects else 420, count) * self.unit
+            speeds = rng.uniform(90, 420 if self.theme.key_halo else 300, count) * self.unit
             colors = [color] * count
             trail = (0.0,)
-            if self.theme.effects:
-                palette = (color, _mix(color, WHITE, 0.6), _mix(color, (255, 215, 90), 0.55))
+            if self.theme.key_halo:
+                palette = (color, _mix(color, WHITE, 0.6), _mix(color, SPARK_TINT, 0.55))
                 colors = [palette[n % 3] for n in range(count)]
                 trail = (0.0, 0.035, 0.07)
-                step = int(age / 0.4 * 12)
-                if step < 12:
-                    ring = self._ring(color, step)
-                    image.paste(ring, (round(center) - ring.width // 2, self.keyboard_top - ring.height // 2), ring)
+            step = int(age / 0.4 * 12)
+            if self.theme.rings and step < 12:
+                ring = self._ring(color, step)
+                image.paste(ring, (round(center) - ring.width // 2, self.keyboard_top - ring.height // 2), ring)
             for lag, delay in enumerate(trail):
                 then = age - delay
                 if then < 0:
@@ -552,7 +611,7 @@ class TilesRenderer:
         image.paste((38, 36, 62), (0, 0, self.width, height))
         done = round(self.width * min(max(t / self.duration, 0), 1))
         if done:
-            left, right = self.theme.hands["left"], self.theme.hands["right"]
+            left, right = self.theme.hands["left"].accent, self.theme.hands["right"].accent
             ramp = _gradient(self.width, height, left, left)
             blend = Image.linear_gradient("L").rotate(90).resize((self.width, height))
             ramp.paste(right, (0, 0), blend)

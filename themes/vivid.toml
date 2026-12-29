@@ -1,0 +1,29 @@
+# Color by pitch, glowing keys and a night sky.
+# A theme is a complete look: config/pipeline.toml and each piece.toml override
+# any of these values under [style]. See docs/configuracion.md.
+
+decoration = "night"
+hit_line = "rainbow"
+
+[hands.right]  # magenta -> red -> gold
+hue = [305, 410]           # degrees from the low to the high pitch of `range`
+range = [62, 90]           # MIDI pitches
+accent = "#ff2e51"         # title rule, card bar and progress bar
+
+[hands.left]   # violet -> blue -> green
+hue = [265, 145]
+range = [45, 67]
+accent = "#2ea8ff"
+
+[background]
+top = "#050416"
+bottom = "#200d3e"
+
+[effects]
+sparks = 24
+spark_life = 0.8
+glow = 0.95
+glow_size = 12
+key_halo = true
+beams = true
+rings = true

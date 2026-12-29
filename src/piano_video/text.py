@@ -1,5 +1,6 @@
-"""On-screen text helpers."""
+"""On-screen text and ornament helpers."""
 
+import math
 from functools import lru_cache
 
 from PIL import ImageDraw, ImageFont
@@ -25,6 +26,16 @@ def serif_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 @lru_cache
 def font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     return _load(FONT_PATHS, size)
+
+
+def star_points(x: float, y: float, radius: float, points: int, inner: float) -> list[tuple[float, float]]:
+    """Outline of a star pointing up; `inner` is the inner radius as a fraction."""
+    outline = []
+    for i in range(2 * points):
+        reach = radius * (1 if i % 2 == 0 else inner)
+        angle = i * math.pi / points - math.pi / 2
+        outline.append((x + reach * math.cos(angle), y + reach * math.sin(angle)))
+    return outline
 
 
 def _load(paths: tuple[str, ...], size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:

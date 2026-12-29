@@ -18,7 +18,8 @@ HEADER_RATIO = 0.11
 Log = Callable[[str], None]
 
 
-def render(piece: Piece, output_dir: Path, log: Log = print) -> Path:
+def render(piece: Piece, output_dir: Path, log: Log = print, at: float | None = None) -> Path:
+    """Write the video, or with `at` only the PNG of the frame at that second of the video."""
     settings = piece.settings
     video, info = settings["video"], settings["piece"]
     width, height, fps = video["width"], video["height"], video["fps"]
@@ -40,6 +41,10 @@ def render(piece: Piece, output_dir: Path, log: Log = print) -> Path:
         moved = alignment.apply(notes, delay=lead)
         duration = max(lead + length + 0.5, max(n.onset + n.duration for n in moved) + TAIL_SECONDS)
         times = np.arange(frame_count(duration, fps)) / fps
+        if at is not None:
+            if not 0 <= at < duration:
+                raise ValueError(f"--at debe estar entre 0 y {duration:.1f} s")
+            times = times[[min(round(at * fps), len(times) - 1)]]
         log(f"{len(notes)} notas, {duration:.1f} s, {len(times)} cuadros, entrada de {lead:.2f} s")
 
         if video["mode"] == "score":
@@ -52,6 +57,14 @@ def render(piece: Piece, output_dir: Path, log: Log = print) -> Path:
             frames = _score_frames(piece, times, width, height, to_midi, log)
         else:
             frames = _tiles_frames(piece, moved, times, alignment, lead, duration, log)
+
+        if at is not None:
+            from PIL import Image
+
+            picture = output_dir / "preview.png"
+            picture.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(next(iter(frames))).save(picture)
+            return picture
 
         log(f"generando {output}")
         padded = Path(tmp) / "padded.wav"
@@ -150,7 +163,7 @@ def _tiles_frames(
     renderer = TilesRenderer(
         notes, video["width"], video["height"], info["title"], info["composer"],
         hands=assign_hands(notes, hands), beats=beats, fps=video["fps"], duration=duration,
-        theme=piece.settings["style"]["theme"], cards=piece.narration,
+        theme=piece.theme, cards=piece.narration,
     )
     return renderer.frames(times)
 

@@ -31,6 +31,11 @@ def main(argv: list[str] | None = None) -> int:
         "--audio-offset", type=float, metavar="SEGUNDOS",
         help="segundo del audio donde cae el segundo 0 del MIDI (sin estimarlo)",
     )
+    preview = commands.add_parser("preview", help="guarda un cuadro como PNG (output/<pieza>/preview.png)")
+    preview.add_argument("piece", type=Path)
+    preview.add_argument("--at", type=float, required=True, metavar="SEGUNDOS", help="segundo del video")
+    preview.add_argument("--output", type=Path, help="carpeta de salida (output/<pieza>)")
+    preview.add_argument("--mode", choices=VIDEO_MODES, help="sobrescribe video.mode")
     args = parser.parse_args(argv)
 
     overrides = _overrides(args)
@@ -48,8 +53,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(piece.settings, indent=2, ensure_ascii=False, default=str))
         return 0
 
-    if args.command == "render":
-        return _render(piece, args.output)
+    if args.command in ("render", "preview"):
+        return _render(piece, args.output, getattr(args, "at", None))
 
     if args.files:
         missing = missing_files(piece)
@@ -79,7 +84,7 @@ def _overrides(args: argparse.Namespace) -> dict:
     return overrides
 
 
-def _render(piece, output: Path | None) -> int:
+def _render(piece, output: Path | None, at: float | None = None) -> int:
     missing = missing_files(piece)
     for path in missing:
         print(f"error: falta el archivo {path}", file=sys.stderr)
@@ -89,7 +94,7 @@ def _render(piece, output: Path | None) -> int:
 
     target = output or Path("output") / piece.directory.resolve().name
     try:
-        path = render(piece, target)
+        path = render(piece, target, at=at)
     except (RuntimeError, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
