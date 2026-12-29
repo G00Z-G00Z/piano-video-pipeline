@@ -7,6 +7,7 @@ from pathlib import Path
 VIDEO_MODES = ("score", "tiles")
 PRIVACY = ("private", "unlisted", "public")
 AUDIO_SOURCES = ("synth", "file")
+THEMES = ("calm", "vivid")
 
 
 class ConfigError(Exception):
@@ -17,6 +18,7 @@ class ConfigError(Exception):
 class Piece:
     directory: Path
     settings: dict
+    narration: tuple = ()
 
 
 def _read(path: Path) -> dict:
@@ -71,6 +73,8 @@ def _validate(settings: dict) -> None:
         text(section, key)
     if mode == "score":
         text("piece", "score")
+    if text("style", "theme") not in THEMES:
+        raise ConfigError(f"style.theme debe ser uno de {THEMES}")
     source = text("audio", "source")
     if source not in AUDIO_SOURCES:
         raise ConfigError(f"audio.source debe ser uno de {AUDIO_SOURCES}")
@@ -87,7 +91,10 @@ def load_piece(piece_dir: Path, defaults: Path, overrides: dict | None = None) -
     settings = _merge(_read(defaults), _read(piece_dir / "piece.toml"))
     settings = _merge(settings, overrides or {})
     _validate(settings)
-    return Piece(directory=piece_dir, settings=settings)
+    from piano_video.narration import load_narration  # imports ConfigError from here
+
+    narration = load_narration(piece_dir / "narration.toml")
+    return Piece(directory=piece_dir, settings=settings, narration=narration)
 
 
 def missing_files(piece: Piece) -> list[Path]:

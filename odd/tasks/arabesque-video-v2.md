@@ -11,6 +11,11 @@ Why: the synthesized piano sounded bad and the sheet-music look felt plain.
 - [x] V3 Render with the real recording and check sync (needs the MP3 from Drive; user OK pending).
 - [ ] V4 User reviews the video (no publishing before approval).
 
+- [x] V5 Vivid theme (`style.theme`), side narration cards, constant audio gain (route: delegated writer).
+- [ ] V6 User approves the narration draft (docs/guion-arabesque.md).
+
+- [ ] V7 Key glow with afterglow and mystical night background on the vivid theme (route: delegated writer; user review pending).
+
 ## Acceptance
 
 - `audio` can come from FluidSynth or from a given file; offset and drift are estimated and reported.

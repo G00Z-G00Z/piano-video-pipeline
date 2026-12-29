@@ -66,3 +66,14 @@ def test_encode_success_replaces_output(tmp_path, monkeypatch):
     video.encode(frames(3, 4, 4), tmp_path / "a.wav", output, 4, 4, 30, 1.0)
     assert output.stat().st_size == 3 * 4 * 4 * 3
     assert sorted(p.name for p in tmp_path.iterdir()) == ["piece.mp4"]
+
+
+def test_gain_brings_the_peak_to_minus_one_dbtp():
+    assert video.gain_for_peak(-9.5) == pytest.approx(8.5)
+    assert video.gain_for_peak(0.3) == pytest.approx(-1.3)
+    assert video.gain_for_peak(float("-inf")) == 0.0
+
+
+def test_audio_filter_is_a_constant_gain(tmp_path):
+    command = video._command(tmp_path / "a.wav", tmp_path / "o.mp4", 4, 4, 30, 1.0, 8.5)
+    assert command[command.index("-af") + 1] == "volume=8.50dB,aresample=48000"

@@ -7,6 +7,9 @@ score = "score.musicxml"
 [video]
 mode = "tiles"
 
+[style]
+theme = "vivid"
+
 [audio]
 source = "file"
 file = "recording.mp3"   # no va en git

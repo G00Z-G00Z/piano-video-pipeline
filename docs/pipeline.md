@@ -29,7 +29,7 @@ docker compose run --rm pipeline render pieces/arabesque              # usa vide
 docker compose run --rm pipeline render pieces/arabesque --mode tiles # fuerza un modo
 ```
 
-Sale `output/<pieza>/<pieza>.mp4`: 1920×1080, 60 fps, H.264 y AAC, audio normalizado a −14 LUFS. `--output` cambia la carpeta.
+Sale `output/<pieza>/<pieza>.mp4`: 1920×1080, 60 fps, H.264 y AAC, audio con ganancia constante (pico real en −1 dBTP, sin compresión ni procesado dinámico). `--output` cambia la carpeta.
 
 ### Modo `score`: partitura sincronizada
 
@@ -44,6 +44,8 @@ Sale `output/<pieza>/<pieza>.mp4`: 1920×1080, 60 fps, H.264 y AAC, audio normal
 Es el modo del Arabesque. Teclado de 88 teclas abajo y notas que caen unos 3 s antes de sonar, con un color por mano, brillo y chispas al tocar, líneas guía de octava y de pulso, título que aparece al principio y al final, y barra de avance. Cada tecla se enciende en el cuadro más cercano al inicio de su nota (a 60 fps, error máximo de 8 ms).
 
 - **Manos:** si la pieza tiene partitura, se toman del pentagrama con el mismo emparejamiento del modo `score`. Las notas sin pareja, o las piezas sin partitura, se separan por altura (debajo del do central, mano izquierda).
+- **Tema (`style.theme`):** `calm` es sobrio; `vivid` (el del Arabesque) da un color a cada altura (derecha de magenta a dorado, izquierda de violeta a verde), cielo nocturno en movimiento lento (luna, nebulosa, aurora, haces de luz, niebla, estrellas y motas), un teclado atenuado donde la tecla tocada brilla con núcleo claro, halo sobre las teclas vecinas y un resplandor corto al soltarla, haces de luz, ondas, chispas con estela y línea de golpe brillante. La tecla se enciende en el mismo cuadro de siempre; el resplandor solo alarga la salida.
+- **Narración:** tarjetas a los lados, fuera de las teclas que toca la pieza ([configuración](configuracion.md#narración)).
 - **Notas repetidas:** el bloque se corta un poco antes de la siguiente para que se vea el hueco.
 - **Notas muy cortas:** duran al menos 0.12 s en pantalla.
 
@@ -72,7 +74,8 @@ Cifras medidas a mano; pueden cambiar con otra grabación o versión de las libr
 - Prueba con audio de FluidSynth: al agregar 2.5 s de silencio, el desfase estimado cambió 2.500 s; el error absoluto es de unos 9 ms.
 - En el video, el primer sonido está en 3.512 s y la primera tecla encendida en 3.500 s.
 - Parangonar emparejó las 473 notas tocadas; la partitura desplegada tiene 480 (7 sin pareja).
-- El render en `tiles` a 60 fps tarda alrededor de minuto y medio.
+- El audio grabado llega a −28 LUFS y −9.5 dBTP; con la ganancia constante queda más bajo que los −14 LUFS habituales en YouTube, a cambio de conservar la dinámica.
+- El render en `tiles` con el tema `vivid` a 60 fps tarda unos 3 min 20 s en la prueba (medido a mano).
 
 ### Limitaciones
 
