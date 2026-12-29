@@ -95,3 +95,10 @@ def test_cli_audio_overrides_the_piece(tmp_path, capsys):
     args = ["render", piece, "--mode", "tiles", "--audio", str(tmp_path / "x.wav")]
     assert main([*DEFAULTS, *args]) == 1
     assert "x.wav" in capsys.readouterr().err
+
+
+def test_audio_offset_is_rejected_with_synth_audio(tmp_path, capsys):
+    piece = make_piece(tmp_path, score=False)
+    args = ["render", piece, "--mode", "tiles", "--audio-offset", "1.5"]
+    assert main([*DEFAULTS, *args]) == 1
+    assert "--audio-offset" in capsys.readouterr().err
