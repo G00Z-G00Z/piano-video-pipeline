@@ -1,0 +1,18 @@
+# Valores por defecto del canal. Cada pieza puede sobrescribirlos.
+# Ver docs/configuracion.md
+
+[video]
+width = 1920
+height = 1080
+fps = 30
+mode = "score"
+
+[audio]
+soundfont = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
+
+[text]
+language = "es"
+subtitles = "en"
+
+[publish]
+privacy = "private"

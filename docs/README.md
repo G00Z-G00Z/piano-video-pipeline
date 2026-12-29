@@ -1,0 +1,13 @@
+# Documentación
+
+[← Volver al README](../README.md)
+
+| Documento | Qué responde |
+| --- | --- |
+| [Plan](plan.md) | Qué quiero lograr, requisitos, fases y riesgos |
+| [Pipeline](pipeline.md) | Los pasos desde la grabación hasta YouTube |
+| [Setup](setup.md) | Con qué equipo y servicios trabajo |
+| [n8n y Drive](n8n-drive.md) | Fase 2: cómo se detectan las grabaciones, se revisan y se publican |
+| [Configuración](configuracion.md) | Qué se puede ajustar por canal y por pieza |
+| [Docker](docker.md) | Cómo correrlo y cómo llevarlo a la nube |
+| [Investigación](investigacion.md) | Herramientas candidatas y lo que falta comprobar |
