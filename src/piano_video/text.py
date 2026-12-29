@@ -1,0 +1,37 @@
+"""On-screen text helpers."""
+
+from functools import lru_cache
+
+from PIL import ImageDraw, ImageFont
+
+FONT_PATHS = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+)
+
+
+@lru_cache
+def font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for path in FONT_PATHS:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def draw_header(
+    draw: ImageDraw.ImageDraw,
+    width: int,
+    height: int,
+    title: str,
+    composer: str,
+    color: tuple[int, int, int],
+) -> None:
+    """Title on the left and composer on the right, vertically centered."""
+    margin = round(width * 0.03)
+    middle = height / 2
+    draw.text((margin, middle), title, font=font(round(height * 0.45)), fill=color, anchor="lm")
+    draw.text(
+        (width - margin, middle), composer, font=font(round(height * 0.3)), fill=color, anchor="rm"
+    )
