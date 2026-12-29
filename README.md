@@ -65,3 +65,7 @@ Empieza en [docs/](docs/README.md):
 - [Configuración](docs/configuracion.md)
 - [Docker y nube](docs/docker.md)
 - [Investigación de herramientas](docs/investigacion.md)
+
+## Licencia
+
+El código se publica bajo la [licencia MIT](LICENSE). Las partituras, grabaciones y soundfonts pueden tener sus propias licencias.
