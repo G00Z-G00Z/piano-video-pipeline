@@ -4,10 +4,11 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from piano_video.themes import StyleError, Theme, parse_theme, resolve_style
+
 VIDEO_MODES = ("score", "tiles")
 PRIVACY = ("private", "unlisted", "public")
 AUDIO_SOURCES = ("synth", "file")
-THEMES = ("calm", "vivid")
 
 
 class ConfigError(Exception):
@@ -19,6 +20,7 @@ class Piece:
     directory: Path
     settings: dict
     narration: tuple = ()
+    theme: Theme | None = None
 
 
 def _read(path: Path) -> dict:
@@ -73,8 +75,7 @@ def _validate(settings: dict) -> None:
         text(section, key)
     if mode == "score":
         text("piece", "score")
-    if text("style", "theme") not in THEMES:
-        raise ConfigError(f"style.theme debe ser uno de {THEMES}")
+    text("style", "theme")
     source = text("audio", "source")
     if source not in AUDIO_SOURCES:
         raise ConfigError(f"audio.source debe ser uno de {AUDIO_SOURCES}")
@@ -88,13 +89,22 @@ def _validate(settings: dict) -> None:
 
 
 def load_piece(piece_dir: Path, defaults: Path, overrides: dict | None = None) -> Piece:
-    settings = _merge(_read(defaults), _read(piece_dir / "piece.toml"))
-    settings = _merge(settings, overrides or {})
+    layers = [_read(defaults), _read(piece_dir / "piece.toml"), overrides or {}]
+    settings = _merge(_merge(layers[0], layers[1]), layers[2])
     _validate(settings)
+    styles = [layer.get("style", {}) for layer in layers]
+    if not all(isinstance(style, dict) for style in styles):
+        raise ConfigError("style debe ser una tabla")
+    try:
+        # theme templates < channel defaults < piece < command line
+        settings["style"] = resolve_style(styles, defaults.resolve().parent.parent / "themes")
+        theme = parse_theme({k: v for k, v in settings["style"].items() if k != "theme"}, piece_dir)
+    except StyleError as error:
+        raise ConfigError(str(error)) from None
     from piano_video.narration import load_narration  # imports ConfigError from here
 
     narration = load_narration(piece_dir / "narration.toml")
-    return Piece(directory=piece_dir, settings=settings, narration=narration)
+    return Piece(directory=piece_dir, settings=settings, narration=narration, theme=theme)
 
 
 def missing_files(piece: Piece) -> list[Path]:
@@ -108,4 +118,6 @@ def missing_files(piece: Piece) -> list[Path]:
         paths.append(Path(audio["soundfont"]))
     else:
         paths.append(piece.directory / audio["file"])
+    if piece.settings["video"]["mode"] == "tiles" and piece.theme.image:
+        paths.append(piece.theme.image)
     return [path for path in paths if not path.is_file()]

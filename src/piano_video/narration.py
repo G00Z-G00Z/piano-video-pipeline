@@ -85,8 +85,9 @@ def wrap(text: str, measure: Callable[[str], float], width: float) -> list[str]:
     return lines
 
 
-def card_image(card: Card, width: int, unit: float, accents):
-    """Dark translucent panel: Spanish text, smaller English below, color bar on top."""
+def card_image(card: Card, width: int, unit: float, accents, ornament: bool = False):
+    """Dark translucent panel: Spanish text, smaller English below, color bar on top.
+    With `ornament` it is lapis with ivory text, a double gold frame and a star on top."""
     from PIL import Image, ImageDraw
 
     from piano_video.text import font, serif_font
@@ -95,12 +96,15 @@ def card_image(card: Card, width: int, unit: float, accents):
         return max(1, round(value * unit))
 
     pad, gap = px(26), px(16)
+    spanish, english = (250, 248, 255, 255), (182, 188, 222, 255)
+    if ornament:
+        spanish, english = (248, 241, 220, 255), (216, 196, 143, 255)
     inner = width - 2 * pad
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     blocks = []
     for text, face, line_height, color in (
-        (card.es, serif_font(px(40)), px(48), (250, 248, 255, 255)),
-        (card.en, font(px(22)), px(31), (182, 188, 222, 255)),
+        (card.es, serif_font(px(40)), px(48), spanish),
+        (card.en, font(px(22)), px(31), english),
     ):
         lines = wrap(text, lambda s: probe.textlength(s, font=face), inner)
         if any(probe.textlength(line, font=face) > inner for line in lines):
@@ -108,6 +112,10 @@ def card_image(card: Card, width: int, unit: float, accents):
         blocks.append((lines, face, line_height, color))
 
     height = 2 * pad + gap + sum(len(lines) * line_height for lines, _, line_height, _ in blocks)
+    if ornament:
+        image, draw, y = _ornate_panel(width, height, px, accents)
+        _draw_blocks(draw, blocks, pad, y + pad + px(8), gap)
+        return image
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle(
@@ -118,10 +126,41 @@ def card_image(card: Card, width: int, unit: float, accents):
     ramp = Image.new("RGBA", (2, 1))
     ramp.putdata([(*accents[0], 255), (*accents[1], 255)])
     image.paste(ramp.resize((inner, bar), Image.BILINEAR), (pad, px(12)))
-    y = pad + px(4)
+    _draw_blocks(draw, blocks, pad, pad + px(4), gap)
+    return image
+
+
+def _draw_blocks(draw, blocks, x: int, y: int, gap: int) -> None:
     for lines, face, line_height, color in blocks:
         for line in lines:
-            draw.text((pad, y), line, font=face, fill=color)
+            draw.text((x, y), line, font=face, fill=color)
             y += line_height
         y += gap
-    return image
+
+
+def _ornate_panel(width: int, height: int, px, accents):
+    """Empty framed panel; returns the image, its draw and the frame's top row."""
+    from PIL import Image, ImageDraw
+
+    from piano_video.text import star_points
+
+    gold, lapis = (217, 173, 82), (6, 19, 56)
+    top, inset, pad = px(18), px(8), px(26)  # `top` is room for the star above the frame
+    image = Image.new("RGBA", (width, height + top), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle(
+        (0, top, width - 1, top + height - 1), radius=px(18),
+        fill=(*lapis, 230), outline=(*gold, 224), width=px(2),
+    )
+    draw.rounded_rectangle(
+        (inset, top + inset, width - 1 - inset, top + height - 1 - inset), radius=px(12),
+        outline=(*gold, 112), width=px(1),
+    )
+    ramp = Image.new("RGBA", (2, 1))
+    ramp.putdata([(*accents[0], 255), (*accents[1], 255)])
+    image.paste(ramp.resize((width - 2 * pad, px(2)), Image.BILINEAR), (pad, top + px(16)))
+    draw.polygon(
+        star_points(width / 2, top, px(17), 8, 0.6), fill=(*lapis, 255), outline=(*gold, 255), width=px(2)
+    )
+    draw.polygon(star_points(width / 2, top, px(7), 4, 0.4), fill=(*gold, 255))
+    return image, draw, top

@@ -48,7 +48,7 @@ def test_invalid_cards_are_rejected(tmp_path, body, message):
 def test_piece_loads_its_narration():
     piece = load_piece(ROOT / "pieces" / "arabesque", ROOT / "config" / "pipeline.toml")
     assert 4 <= len(piece.narration) <= 6
-    assert piece.settings["style"]["theme"] == "vivid"
+    assert piece.settings["style"]["decoration"] == "arabesque"
 
 
 def test_unknown_theme_is_rejected():

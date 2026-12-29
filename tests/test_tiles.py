@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 
 from piano_video.audio import Note
+from piano_video.themes import load_theme
 from piano_video.tiles import TilesRenderer, assign_hands, key_layout, split_hands, visual_ends
 
 
@@ -36,7 +39,12 @@ def test_very_short_notes_stay_visible():
     assert visual_ends([Note(1.0, 0.02, 60, 80)], gap=0.05, minimum=0.12) == [1.12]
 
 
-def make_renderer(**kwargs) -> TilesRenderer:
+THEMES_DIR = Path(__file__).resolve().parent.parent / "themes"
+CALM = load_theme("calm", THEMES_DIR)
+
+
+def make_renderer(theme: str = "calm", **kwargs) -> TilesRenderer:
+    kwargs["theme"] = load_theme(theme, THEMES_DIR)
     return TilesRenderer([Note(2.0, 0.5, 60, 80, "n0")], 640, 360, "T", "C", duration=10.0, **kwargs)
 
 
@@ -71,9 +79,8 @@ def test_tile_reaches_the_keyboard_at_onset():
 def test_vivid_theme_varies_color_by_pitch_and_keeps_hands_apart():
     import colorsys
 
-    from piano_video.themes import THEMES
 
-    vivid = THEMES["vivid"]
+    vivid = load_theme("vivid", THEMES_DIR)
     hue = lambda rgb: colorsys.rgb_to_hsv(*(c / 255 for c in rgb))[0] * 360
     assert vivid.color(60, "right") != vivid.color(84, "right")
     # left hand stays in cool hues, right hand in warm ones
@@ -94,8 +101,8 @@ def test_cards_never_reach_the_played_keys():
 
     notes = [Note(2.0, 0.5, 45, 80, "a"), Note(2.0, 0.5, 93, 80, "b")]
     cards = [Card(-2.0, 4.0, "left", "Texto largo de prueba", "A long test text")]
-    plain = TilesRenderer(notes, 1920, 1080, "T", "C", duration=10.0)
-    narrated = TilesRenderer(notes, 1920, 1080, "T", "C", duration=10.0, cards=cards)
+    plain = TilesRenderer(notes, 1920, 1080, "T", "C", duration=10.0, theme=CALM)
+    narrated = TilesRenderer(notes, 1920, 1080, "T", "C", duration=10.0, theme=CALM, cards=cards)
     changed = np.argwhere(np.abs(plain.frame(2.5).astype(int) - narrated.frame(2.5)).sum(axis=2) > 0)
     assert len(changed)
     assert changed[:, 1].max() < narrated.keys[45].x0
@@ -108,7 +115,7 @@ def test_card_without_room_is_rejected():
 
     with pytest.raises(ValueError, match="espacio"):
         TilesRenderer(
-            [Note(2.0, 0.5, 22, 80, "a")], 640, 360, "T", "C",
+            [Note(2.0, 0.5, 22, 80, "a")], 640, 360, "T", "C", theme=CALM,
             cards=[Card(0, 6, "left", "a", "b")],
         )
 

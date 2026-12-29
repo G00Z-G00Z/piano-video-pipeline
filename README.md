@@ -46,6 +46,7 @@ Con Docker:
 
 ```bash
 docker compose run --rm pipeline validate pieces/arabesque
+docker compose run --rm pipeline preview pieces/arabesque --at 20   # un cuadro en PNG
 docker compose run --rm pipeline render pieces/arabesque   # output/arabesque/arabesque.mp4
 ```
 

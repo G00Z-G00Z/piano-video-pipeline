@@ -1,0 +1,25 @@
+# Sober look: one color per hand on a plain dark gradient.
+# A theme is a complete look: config/pipeline.toml and each piece.toml override
+# any of these values under [style]. See docs/configuracion.md.
+
+decoration = "none"        # "none", "night" or "arabesque"
+hit_line = "#7868aa"       # line above the keyboard: "rainbow", "#rrggbb" or "off"
+
+[hands.right]
+colors = ["#40d0d6"]
+
+[hands.left]
+colors = ["#ff9a6c"]
+
+[background]
+top = "#090b16"
+bottom = "#1b162c"
+
+[effects]
+sparks = 10                # per note, 0 = none
+spark_life = 0.5           # seconds
+glow = 0.7                 # halo around falling notes, 0..1
+glow_size = 8
+key_halo = false           # glossy lit keys, halo, afterglow, note rim, spark trails
+beams = false              # light rising from lit keys
+rings = false              # ripple on each hit

@@ -15,6 +15,7 @@ COPY README.md ./
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 COPY config ./config
+COPY themes ./themes
 COPY pieces ./pieces
 
 # Writable caches for any user id (compose runs as the host user).

@@ -46,8 +46,10 @@ def _color(r: float, g: float, b: float) -> np.ndarray:
 
 
 class NightSky:
-    def __init__(self, width: int, height: int, floor: int):
-        """`floor` is the screen row where the sky ends (top of the keyboard)."""
+    def __init__(self, width: int, height: int, floor: int, strength: float = 1.0):
+        """`floor` is the screen row where the sky ends (top of the keyboard);
+        `strength` (0 to 1) is how visible the sky's light and particles are."""
+        self.strength = strength
         self.width, self.height, self.floor = width, height, floor
         self.unit = height / 1080
         rng = np.random.default_rng(11)
@@ -71,7 +73,7 @@ class NightSky:
         shade = Image.fromarray((self.vignette[..., 0] * 255).astype(np.uint8))
         shade = shade.resize(background.size, Image.BILINEAR)
         image = ImageChops.multiply(background, Image.merge("RGB", (shade, shade, shade)))
-        return ImageChops.screen(image, self._moon())
+        return ImageChops.screen(image, self._moon().point(lambda v: round(v * self.strength)))
 
     def _moon(self) -> Image.Image:
         unit = self.unit
@@ -133,7 +135,7 @@ class NightSky:
         body = 0.25 + 0.75 * _drift(self.mist, t * 5.5) * _drift(self.mist[::-1], -t * 3.5) * 1.8
         light += (low * body)[..., None] * _color(72, 54, 120)
 
-        light *= self.vignette * 0.82  # keep notes and cards readable
+        light *= self.vignette * (0.82 * self.strength)  # keep notes and cards readable
         # leave the moon's face clear of clouds and shafts
         light *= np.clip(np.sqrt((dx * LOW_H) ** 2 + (dy * LOW_H) ** 2) / 34 - 0.4, 0.12, 1)[..., None]
         image = Image.fromarray(np.clip(light, 0, 255).astype(np.uint8))
@@ -154,7 +156,7 @@ class NightSky:
             if (px - moon[0]) ** 2 + (py - moon[1]) ** 2 < (75 * self.unit) ** 2:
                 continue
             twinkle = 0.5 + 0.5 * np.sin(t * (0.7 + 1.8 * phase) + phase * 40)
-            level = 55 + (70 + 120 * size**2) * twinkle
+            level = (55 + (70 + 120 * size**2) * twinkle) * self.strength
             color = (round(level * 0.92), round(level * 0.9), round(min(255, level * 1.12)))
             radius = (0.6 + 1.3 * size**2) * self.unit
             draw.ellipse((px - radius, py - radius, px + radius, py + radius), fill=color)
@@ -179,7 +181,7 @@ class NightSky:
             px = mx * self.width + 26 * self.unit * np.sin(t * (0.3 + 0.4 * phase) + phase * 20)
             py = rise * self.floor
             pulse = 0.6 + 0.4 * np.sin(t * (0.8 + phase) + phase * 9)
-            level = round(min(1.0, rise / 0.15, (1 - rise) / 0.05) * pulse * 8)
+            level = round(min(1.0, rise / 0.15, (1 - rise) / 0.05) * pulse * 8 * self.strength)
             if level < 1:
                 continue
             sprite = self._mote(max(3, round((4 + 7 * size) * self.unit)), level)
