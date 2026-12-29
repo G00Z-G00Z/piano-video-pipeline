@@ -40,6 +40,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
+    if getattr(args, "audio_offset", None) is not None and piece.settings["audio"]["source"] != "file":
+        print("error: --audio-offset solo aplica con un archivo de audio (--audio ARCHIVO)", file=sys.stderr)
+        return 1
+
     if args.command == "show":
         print(json.dumps(piece.settings, indent=2, ensure_ascii=False, default=str))
         return 0

@@ -63,6 +63,8 @@ def _prepare_audio(piece: Piece, notes: list[Note], wav: Path, log: Log) -> Audi
     settings = piece.settings["audio"]
     midi = piece.directory / piece.settings["piece"]["midi"]
     if settings["source"] == "synth":
+        if "offset" in settings or "scale" in settings:
+            log("AVISO: audio.offset y audio.scale se ignoran con el audio sintetizado")
         log("sintetizando audio con FluidSynth")
         synthesize(midi, Path(settings["soundfont"]), wav)
         return AudioAlignment(0.0, 1.0, 1.0)
