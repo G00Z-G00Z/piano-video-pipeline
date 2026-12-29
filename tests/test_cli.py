@@ -27,7 +27,7 @@ def test_piece_overrides_defaults(tmp_path, capsys):
     assert main([*DEFAULTS, "show", piece]) == 0
     out = capsys.readouterr().out
     assert '"mode": "tiles"' in out
-    assert '"fps": 30' in out
+    assert '"fps": 60' in out
 
 
 def test_invalid_value_is_rejected(tmp_path):
@@ -77,3 +77,21 @@ def test_synthesize_failure_raises_runtime_error_with_stderr(tmp_path, monkeypat
     monkeypatch.setattr(audio.subprocess, "run", fail)
     with pytest.raises(RuntimeError, match="bad soundfont"):
         audio.synthesize(tmp_path / "a.mid", soundfont, tmp_path / "a.wav")
+
+
+def test_file_audio_requires_the_file_but_not_the_soundfont(tmp_path, capsys):
+    piece = make_piece(tmp_path, '[audio]\nsource = "file"\nfile = "take.mp3"\n')
+    assert main([*DEFAULTS, "validate", piece, "--files"]) == 1
+    err = capsys.readouterr().err
+    assert "take.mp3" in err and ".sf2" not in err
+
+
+def test_file_source_needs_a_file_name(tmp_path):
+    assert main([*DEFAULTS, "validate", make_piece(tmp_path, '[audio]\nsource = "file"\n')]) == 1
+
+
+def test_cli_audio_overrides_the_piece(tmp_path, capsys):
+    piece = make_piece(tmp_path, score=False)
+    args = ["render", piece, "--mode", "tiles", "--audio", str(tmp_path / "x.wav")]
+    assert main([*DEFAULTS, *args]) == 1
+    assert "x.wav" in capsys.readouterr().err

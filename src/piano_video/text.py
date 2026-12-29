@@ -10,9 +10,25 @@ FONT_PATHS = (
 )
 
 
+SERIF_PATHS = (
+    "/usr/share/fonts/opentype/ebgaramond/EBGaramond12-Regular.otf",
+    "/usr/share/fonts/truetype/ebgaramond/EBGaramond12-Regular.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+)
+
+
+@lru_cache
+def serif_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    return _load(SERIF_PATHS, size)
+
+
 @lru_cache
 def font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for path in FONT_PATHS:
+    return _load(FONT_PATHS, size)
+
+
+def _load(paths: tuple[str, ...], size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for path in paths:
         try:
             return ImageFont.truetype(path, size)
         except OSError:

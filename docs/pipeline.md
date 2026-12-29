@@ -11,7 +11,7 @@ Este es el diseño. Hoy existen la validación de la configuración y el render 
 | 3. Guion | MIDI, comentarios | Guion ES + subtítulos EN | Claude; yo apruebo | Aprobación por correo |
 | 4. Partitura | MusicXML | Imágenes de la partitura | Verovio | Igual |
 | 5. Sincronizar | Partitura + MIDI | Tiempo de cada nota | Parangonar | Igual |
-| 6. Audio | MIDI + soundfont | `.wav` | FluidSynth | Igual |
+| 6. Audio | MIDI + soundfont, o audio grabado | `.wav` | FluidSynth, o ffmpeg + [alineación](#audio) | Igual |
 | 7. Video | Imágenes, audio, texto | `.mp4` y miniatura | ffmpeg | Igual |
 | 8. Revisar | `.mp4` | Aprobación o cambios | Yo, en el archivo generado | Por correo |
 | 9. Publicar | Video aprobado | Video en YouTube | Comando del repo | n8n |
@@ -29,7 +29,7 @@ docker compose run --rm pipeline render pieces/arabesque              # usa vide
 docker compose run --rm pipeline render pieces/arabesque --mode tiles # fuerza un modo
 ```
 
-Sale `output/<pieza>/<pieza>.mp4`: 1920×1080, 30 fps, H.264 y AAC, audio normalizado a −14 LUFS. `--output` cambia la carpeta.
+Sale `output/<pieza>/<pieza>.mp4`: 1920×1080, 60 fps, H.264 y AAC, audio normalizado a −14 LUFS. `--output` cambia la carpeta.
 
 ### Modo `score`: partitura sincronizada
 
@@ -37,23 +37,47 @@ Sale `output/<pieza>/<pieza>.mp4`: 1920×1080, 30 fps, H.264 y AAC, audio normal
 2. **Alinear:** [partitura](https://github.com/CPJKU/partitura) despliega las repeticiones y [Parangonar](https://github.com/sildater/parangonar) (`AutomaticNoteMatcher`) empareja cada nota tocada con una nota de la partitura.
 3. **Mapa de tiempo:** de cada pareja sale un punto (segundo de la grabación → posición en negras). Las notas de un acorde se juntan en un punto y se tiran los que irían hacia atrás. Entre puntos se interpola.
 4. **Dibujar:** Verovio graba la partitura en páginas del tamaño del video y da un mapa de tiempos con las repeticiones ya desplegadas. En cada cuadro se pintan de rojo las notas que suenan y se marca el compás actual; la página cambia sola.
-5. **Video:** solo se dibuja una imagen por estado distinto (unas 270 en el Arabesque, medido a mano el 2026-12-29) y se repite en los cuadros que dura. ffmpeg une imagen y audio de FluidSynth.
+5. **Video:** solo se dibuja una imagen por estado distinto (unas 270 en el Arabesque, medido a mano el 2026-12-29) y se repite en los cuadros que dura. ffmpeg une imagen y audio.
 
 ### Modo `tiles`: notas cayendo
 
-Teclado de 88 teclas abajo y notas que caen 3 s antes de sonar. Las manos se separan por altura: debajo del do central es mano izquierda (naranja), lo demás derecha (azul).
+Es el modo del Arabesque. Teclado de 88 teclas abajo y notas que caen unos 3 s antes de sonar, con un color por mano, brillo y chispas al tocar, líneas guía de octava y de pulso, título que aparece al principio y al final, y barra de avance. Cada tecla se enciende en el cuadro más cercano al inicio de su nota (a 60 fps, error máximo de 8 ms).
+
+- **Manos:** si la pieza tiene partitura, se toman del pentagrama con el mismo emparejamiento del modo `score`. Las notas sin pareja, o las piezas sin partitura, se separan por altura (debajo del do central, mano izquierda).
+- **Notas repetidas:** el bloque se corta un poco antes de la siguiente para que se vea el hueco.
+- **Notas muy cortas:** duran al menos 0.12 s en pantalla.
+
+## Audio
+
+Hay dos fuentes ([cómo elegirlas](configuracion.md)):
+
+- `synth`: FluidSynth sintetiza el MIDI. Los tiempos son los del MIDI.
+- `file`: se usa un audio grabado. ffmpeg lo decodifica y se busca dónde cae el MIDI dentro de él: `segundo_audio = segundo_midi × escala + desfase`.
+
+La estimación compara los ataques del audio con los inicios de las notas del MIDI:
+
+1. Correlación sobre toda la pieza para hallar desfase y escala (tempo, hasta ±3 %).
+2. Correlación por ventanas de unos 10 s; con sus desviaciones se afina la recta y se mide el residuo.
+3. El log muestra desfase, escala, deriva, confianza (correlación mediana) y el residuo de cada ventana.
+
+Si la confianza es menor de 0.2 o el residuo (RMS) pasa de 50 ms, el render falla: parece otra toma. Con confianza menor de 0.35, alguna ventana a más de 25 ms o una escala a más de 0.5 % de 1, solo avisa. `audio.offset` (o `--audio-offset`) salta la estimación.
+
+El audio nunca se recorta: si la primera nota suena muy pronto, el video empieza unos segundos antes, en silencio, para que las notas alcancen a caer.
 
 ### Resultado con el Arabesque (2026-12-29)
 
-Cifras medidas a mano en la corrida del Arabesque del 2026-12-29; no son una prueba automática y pueden cambiar con otra grabación o versión de las librerías.
+Cifras medidas a mano; pueden cambiar con otra grabación o versión de las librerías.
 
-- Parangonar emparejó las 473 notas tocadas; la partitura desplegada tiene 480 (7 sin pareja). La grabación sí toca las repeticiones.
-- Revisión: cada 0.25 s, la nota pintada coincide con la última tocada en 212 de 216 muestras.
-- Tarda unos 2 minutos en `score` y medio minuto en `tiles`.
+- Grabación: desfase −1.954 s, escala 1.000001, confianza 0.90, residuos por ventana de 2 ms o menos.
+- Prueba con audio de FluidSynth: al agregar 2.5 s de silencio, el desfase estimado cambió 2.500 s; el error absoluto es de unos 9 ms.
+- En el video, el primer sonido está en 3.512 s y la primera tecla encendida en 3.500 s.
+- Parangonar emparejó las 473 notas tocadas; la partitura desplegada tiene 480 (7 sin pareja).
+- El render en `tiles` a 60 fps tarda alrededor de minuto y medio.
 
 ### Limitaciones
 
 - Se quitan la indicación de metrónomo y el nombre de la parte porque no se dibujan bien.
-- La separación de manos en `tiles` es por altura y falla en notas cerca del do central.
+- Sin partitura, la separación de manos es por altura y falla en notas cerca del do central.
+- La alineación de audio supone un desfase y un tempo constantes; no corrige cortes ni cambios de velocidad dentro del archivo.
 - Si la grabación se sale mucho de la partitura (otra versión, saltos), la alineación no está probada.
 - La partitura del Arabesque no trae dinámicas, digitación, ligaduras ni staccato (ver `pieces/arabesque/SOURCE.md`).

@@ -19,5 +19,8 @@ output/*
 *.mid
 *.midi
 *.wav
+*.mp3
+*.flac
+*.m4a
 *.mp4
 *.sf2

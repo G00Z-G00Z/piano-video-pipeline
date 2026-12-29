@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ffmpeg fluidsynth fluid-soundfont-gm libcairo2 fonts-dejavu-core fonts-liberation \
+        ffmpeg fluidsynth fluid-soundfont-gm libcairo2 fonts-dejavu-core fonts-ebgaramond \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=ghcr.io/astral-sh/uv:0.7.8 /uv /bin/uv
