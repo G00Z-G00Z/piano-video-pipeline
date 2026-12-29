@@ -24,9 +24,16 @@ def main(argv: list[str] | None = None) -> int:
     render.add_argument("piece", type=Path)
     render.add_argument("--output", type=Path, help="carpeta de salida (output/<pieza>)")
     render.add_argument("--mode", choices=VIDEO_MODES, help="sobrescribe video.mode")
+    render.add_argument(
+        "--audio", metavar="synth|ARCHIVO", help="sintetiza el MIDI o usa este audio (mp3, wav...)"
+    )
+    render.add_argument(
+        "--audio-offset", type=float, metavar="SEGUNDOS",
+        help="segundo del audio donde cae el segundo 0 del MIDI (sin estimarlo)",
+    )
     args = parser.parse_args(argv)
 
-    overrides = {"video": {"mode": args.mode}} if getattr(args, "mode", None) else None
+    overrides = _overrides(args)
     try:
         piece = load_piece(args.piece, args.config, overrides)
     except ConfigError as error:
@@ -48,6 +55,24 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     print(f"ok: {piece.settings['piece']['title']}")
     return 0
+
+
+def _overrides(args: argparse.Namespace) -> dict:
+    overrides: dict = {}
+    if getattr(args, "mode", None):
+        overrides["video"] = {"mode": args.mode}
+    audio: dict = {}
+    source = getattr(args, "audio", None)
+    if source == "synth":
+        audio["source"] = "synth"
+    elif source:
+        # paths typed on the command line are relative to the current directory
+        audio.update(source="file", file=str(Path(source).resolve()))
+    if getattr(args, "audio_offset", None) is not None:
+        audio["offset"] = args.audio_offset
+    if audio:
+        overrides["audio"] = audio
+    return overrides
 
 
 def _render(piece, output: Path | None) -> int:

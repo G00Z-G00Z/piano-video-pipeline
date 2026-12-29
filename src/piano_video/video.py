@@ -25,7 +25,7 @@ def run_lengths(states: Iterable[Hashable]) -> list[tuple[Hashable, int]]:
     return runs
 
 
-def _command(audio: Path, output: Path, width: int, height: int, fps: int) -> list[str]:
+def _command(audio: Path, output: Path, width: int, height: int, fps: int, duration: float) -> list[str]:
     return [
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
@@ -33,9 +33,10 @@ def _command(audio: Path, output: Path, width: int, height: int, fps: int) -> li
         "-i", str(audio),
         "-map", "0:v", "-map", "1:a",
         "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000",
+        # loudnorm can leave timestamp gaps; asetpts renumbers the samples
+        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB",
         "-c:a", "aac", "-b:a", "192k",
-        "-shortest", "-movflags", "+faststart",
+        "-t", f"{duration:.3f}", "-movflags", "+faststart",
         str(output),
     ]
 
@@ -47,6 +48,7 @@ def encode(
     width: int,
     height: int,
     fps: int,
+    duration: float,
 ) -> None:
     """Pipe RGB frames to ffmpeg and mux them with loudness-normalized audio.
 
@@ -62,7 +64,7 @@ def encode(
     # stderr goes to a file so a chatty ffmpeg can never block on a full pipe
     with tempfile.TemporaryFile() as errors:
         process = subprocess.Popen(
-            _command(audio, partial, width, height, fps), stdin=subprocess.PIPE, stderr=errors
+            _command(audio, partial, width, height, fps, duration), stdin=subprocess.PIPE, stderr=errors
         )
         assert process.stdin is not None
 

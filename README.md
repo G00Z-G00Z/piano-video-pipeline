@@ -1,6 +1,6 @@
 # piano-video-pipeline
 
-Grabo una pieza en mi piano digital y este repo arma el video a partir del MIDI: partitura (o notas cayendo), audio y texto en español con subtítulos en inglés. Yo solo reviso el guion y el video, y se publica en [mi canal de YouTube](https://www.youtube.com/@EduardoGomez-fr5fd).
+Grabo una pieza en mi piano digital y este repo arma el video a partir del MIDI: notas cayendo (o partitura), mi audio grabado o sintetizado y texto en español con subtítulos en inglés. Yo solo reviso el guion y el video, y se publica en [mi canal de YouTube](https://www.youtube.com/@EduardoGomez-fr5fd).
 
 Es mi portafolio de piano y, a la vez, un proyecto para demostrar que un canal de YouTube se puede automatizar. Está pensado para que otras personas lo puedan usar con sus propias carpetas, cuentas y configuración.
 
@@ -13,7 +13,7 @@ Es mi portafolio de piano y, a la vez, un proyecto para demostrar que un canal d
 | Plan y documentación | Escritos |
 | Configuración y validación (`piano-video`) | Funciona |
 | Imagen de Docker con las herramientas de audio y video | Lista |
-| Render del video (partitura sincronizada o notas cayendo) | Prueba de concepto |
+| Render del video (notas cayendo o partitura sincronizada) | Prueba de concepto |
 | Subida a YouTube y descarga desde Drive | Pendiente |
 | Automatización con n8n (fase 2) | Pendiente |
 

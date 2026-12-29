@@ -6,6 +6,7 @@ from pathlib import Path
 
 VIDEO_MODES = ("score", "tiles")
 PRIVACY = ("private", "unlisted", "public")
+AUDIO_SOURCES = ("synth", "file")
 
 
 class ConfigError(Exception):
@@ -61,7 +62,6 @@ def _validate(settings: dict) -> None:
     if text("publish", "privacy") not in PRIVACY:
         raise ConfigError(f"publish.privacy debe ser uno de {PRIVACY}")
     for section, key in (
-        ("audio", "soundfont"),
         ("text", "language"),
         ("text", "subtitles"),
         ("piece", "title"),
@@ -71,6 +71,16 @@ def _validate(settings: dict) -> None:
         text(section, key)
     if mode == "score":
         text("piece", "score")
+    source = text("audio", "source")
+    if source not in AUDIO_SOURCES:
+        raise ConfigError(f"audio.source debe ser uno de {AUDIO_SOURCES}")
+    text("audio", "soundfont" if source == "synth" else "file")
+    for key in ("offset", "scale"):
+        value = settings["audio"].get(key)
+        if value is not None and type(value) not in (int, float):
+            raise ConfigError(f"audio.{key} debe ser un número")
+    if settings["audio"].get("scale", 1) <= 0:
+        raise ConfigError("audio.scale debe ser positivo")
 
 
 def load_piece(piece_dir: Path, defaults: Path, overrides: dict | None = None) -> Piece:
@@ -86,5 +96,9 @@ def missing_files(piece: Piece) -> list[Path]:
     if piece.settings["video"]["mode"] == "score":
         names.append(info["score"])
     paths = [piece.directory / name for name in names]
-    paths.append(Path(piece.settings["audio"]["soundfont"]))
+    audio = piece.settings["audio"]
+    if audio["source"] == "synth":
+        paths.append(Path(audio["soundfont"]))
+    else:
+        paths.append(piece.directory / audio["file"])
     return [path for path in paths if not path.is_file()]

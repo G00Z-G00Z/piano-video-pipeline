@@ -23,6 +23,7 @@ class Alignment:
     matched: int
     score_notes: int
     perf_notes: int
+    hands: dict[str, str]  # performance note id -> "right" / "left", from the score staff
 
 
 def build_time_map(score_onsets, perf_onsets) -> TimeMap:
@@ -59,7 +60,7 @@ def align(score_xml: Path, midi: Path) -> Alignment:
             f"la partitura tiene {len(parts)} partes; se admite una sola parte de piano con dos pentagramas"
         )
     part = parts[0]
-    score_notes = unfold_part_maximal(part).note_array()
+    score_notes = unfold_part_maximal(part).note_array(include_staff=True)
     perf_notes = partitura.load_performance_midi(str(midi)).note_array()
     if len(set(score_notes["id"])) != len(score_notes):
         raise ValueError("las notas de la partitura necesitan id únicos")
@@ -75,4 +76,8 @@ def align(score_xml: Path, midi: Path) -> Alignment:
         [score_q[m["score_id"]] for m in matches],
         [perf_s[m["performance_id"]] for m in matches],
     )
-    return Alignment(time_map, len(matches), len(score_notes), len(perf_notes))
+    staff = dict(zip(score_notes["id"], score_notes["staff"]))
+    hands = {
+        str(m["performance_id"]): "left" if staff[m["score_id"]] == 2 else "right" for m in matches
+    }
+    return Alignment(time_map, len(matches), len(score_notes), len(perf_notes), hands)

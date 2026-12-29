@@ -4,10 +4,11 @@
 [video]
 width = 1920
 height = 1080
-fps = 30
+fps = 60
 mode = "score"
 
 [audio]
+source = "synth"  # "synth" (FluidSynth) o "file" (audio grabado)
 soundfont = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 
 [text]

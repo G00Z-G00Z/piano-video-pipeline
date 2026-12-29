@@ -13,7 +13,11 @@ Hay dos niveles, ambos en TOML:
 | --- | --- | --- |
 | `video.width`, `video.height`, `video.fps` | Formato de salida | enteros positivos |
 | `video.mode` | Qué se ve | `score` (partitura) o `tiles` (notas cayendo) |
-| `audio.soundfont` | Sonido de piano (ruta dentro del contenedor) | ruta a un `.sf2` |
+| `audio.source` | De dónde sale el sonido | `synth` (FluidSynth desde el MIDI) o `file` (audio grabado) |
+| `audio.soundfont` | Sonido de piano para `synth` (ruta dentro del contenedor) | ruta a un `.sf2` |
+| `audio.file` | Audio para `file`, relativo a la carpeta de la pieza | mp3, wav o lo que lea ffmpeg |
+| `audio.offset` | Opcional: segundo del audio donde cae el segundo 0 del MIDI; si está, no se estima | número (puede ser negativo) |
+| `audio.scale` | Opcional, solo junto a `offset`: segundos de audio por segundo de MIDI | número positivo, 1.0 por defecto |
 | `text.language` | Idioma del texto en pantalla | código, p. ej. `es` |
 | `text.subtitles` | Idioma de los subtítulos | código, p. ej. `en` |
 | `publish.privacy` | Visibilidad al subir | `private`, `unlisted`, `public` |
@@ -25,10 +29,14 @@ Hay dos niveles, ambos en TOML:
 title = "Arabesque"
 composer = "Friedrich Burgmüller"
 midi = "recording.mid"          # relativo a la carpeta de la pieza
-score = "score.musicxml"        # necesario si video.mode = "score"
+score = "score.musicxml"        # necesario si video.mode = "score"; en "tiles" separa las manos
 
 [video]                          # opcional: sobrescribe el canal
 mode = "tiles"
+
+[audio]                          # opcional: audio grabado en vez de sintetizado
+source = "file"
+file = "recording.mp3"           # no va en git
 ```
 
 ## Lo que falta
@@ -45,4 +53,12 @@ piano-video render pieces/arabesque            # genera output/arabesque/arabesq
 piano-video render pieces/arabesque --mode tiles --output output/prueba
 ```
 
-`--mode` sobrescribe `video.mode` solo para esa corrida.
+`--mode`, `--audio` y `--audio-offset` sobrescriben la configuración solo para esa corrida:
+
+```bash
+piano-video render pieces/arabesque --audio synth                 # sintetiza el MIDI
+piano-video render pieces/arabesque --audio pieces/arabesque/otra.wav
+piano-video render pieces/arabesque --audio-offset -1.95          # desfase manual
+```
+
+La ruta de `--audio` es relativa a la carpeta actual. Con Docker, el archivo tiene que estar en una carpeta montada (por ejemplo `pieces/`).
