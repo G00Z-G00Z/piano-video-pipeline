@@ -1,6 +1,9 @@
 # Valores por defecto del canal. Cada pieza puede sobrescribirlos.
 # Ver docs/configuracion.md
 
+[channel]
+pianist = "Eduardo Gómez"  # quién toca: sale en la portada y el crédito; "" lo quita
+
 [video]
 width = 1920
 height = 1080

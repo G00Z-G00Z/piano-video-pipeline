@@ -9,6 +9,7 @@ from piano_video.themes import StyleError, Theme, parse_theme, resolve_style
 VIDEO_MODES = ("score", "tiles")
 PRIVACY = ("private", "unlisted", "public")
 AUDIO_SOURCES = ("synth", "file")
+MAX_PIANIST = 60
 
 
 class ConfigError(Exception):
@@ -76,6 +77,12 @@ def _validate(settings: dict) -> None:
     if mode == "score":
         text("piece", "score")
     text("style", "theme")
+    channel = settings.get("channel", {})
+    if not isinstance(channel, dict):
+        raise ConfigError("channel debe ser una tabla")
+    name = channel.get("pianist", "")
+    if not isinstance(name, str) or len(name) > MAX_PIANIST or not name.isprintable():
+        raise ConfigError(f'channel.pianist debe ser un texto de una línea, de hasta {MAX_PIANIST} caracteres ("" = sin crédito)')
     source = text("audio", "source")
     if source not in AUDIO_SOURCES:
         raise ConfigError(f"audio.source debe ser uno de {AUDIO_SOURCES}")
@@ -105,6 +112,10 @@ def load_piece(piece_dir: Path, defaults: Path, overrides: dict | None = None) -
 
     narration = load_narration(piece_dir / "narration.toml")
     return Piece(directory=piece_dir, settings=settings, narration=narration, theme=theme)
+
+
+def pianist(piece: Piece) -> str:
+    return piece.settings.get("channel", {}).get("pianist", "").strip()
 
 
 def missing_files(piece: Piece) -> list[Path]:

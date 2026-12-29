@@ -141,3 +141,39 @@ def test_vivid_halo_spills_onto_the_neighbouring_key_only_once_struck():
     idle = key_pixel(renderer, 62, 1.0)
     assert np.abs(key_pixel(renderer, 62, 2.0 - 1 / 60) - idle).sum() < 12
     assert np.abs(key_pixel(renderer, 62, 2.0) - idle).sum() > 30
+
+
+def test_title_card_is_gone_before_the_first_tile_and_narration():
+    from piano_video.narration import Card
+    from piano_video.render import INTRO_SECONDS, opening_seconds
+    from piano_video.tiles import fall_seconds
+
+    fall = fall_seconds(1080, 60)
+    assert opening_seconds(fall, []) == INTRO_SECONDS + fall
+    first = opening_seconds(fall, [Card(-5, 2, "left", "a", "b")])
+    assert first - 5 >= INTRO_SECONDS
+
+
+def credited(**kwargs) -> TilesRenderer:
+    notes = [Note(7.0, 0.5, 45, 80, "a"), Note(7.0, 0.5, 93, 80, "b")]
+    return TilesRenderer(
+        notes, 1920, 1080, "Arabesque", "Friedrich Burgmüller", theme=CALM, duration=20.0, intro=3.5, **kwargs
+    )
+
+
+def changed_pixels(a, b):
+    return np.argwhere(np.abs(a.astype(int) - b).sum(axis=2) > 0)
+
+
+def test_title_card_names_the_pianist():
+    named, unnamed = credited(pianist="Ana Pérez"), credited()
+    assert len(changed_pixels(named.frame(1.0), unnamed.frame(1.0)))
+    assert unnamed.credit is None
+
+
+def test_corner_credit_stays_clear_of_played_keys_and_cards():
+    named, unnamed = credited(pianist="Ana Pérez"), credited()
+    changed = changed_pixels(named.frame(6.0), unnamed.frame(6.0))
+    assert len(changed)
+    assert changed[:, 1].max() < named.keys[45].x0
+    assert changed[:, 0].max() < 1080 * 0.2

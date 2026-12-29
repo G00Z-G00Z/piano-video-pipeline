@@ -61,6 +61,20 @@ def visual_ends(notes: Sequence[Note], gap: float = 0.06, minimum: float = 0.12)
     return [round(end, 6) for end in ends]
 
 
+def _keyboard_height(height: int) -> int:
+    return round(height * 0.17)
+
+
+def _pixels_per_frame(height: int, fps: int) -> int:
+    # a whole number, so the fall is perfectly even
+    return max(1, round((height - _keyboard_height(height)) / 3.3 / fps))
+
+
+def fall_seconds(height: int, fps: int) -> float:
+    """How long a tile takes from the top of the screen to the keyboard."""
+    return (height - _keyboard_height(height)) / (_pixels_per_frame(height, fps) * fps)
+
+
 def key_layout(width: int) -> dict[int, Key]:
     """Horizontal position of every key, with white keys filling the width."""
     whites = [p for p in range(LOWEST, HIGHEST + 1) if p % 12 not in BLACK_PITCH_CLASSES]
@@ -126,7 +140,11 @@ class TilesRenderer:
         *,
         theme: Theme,
         cards: Sequence[Card] = (),
+        pianist: str = "",
+        intro: float = 0.0,
     ):
+        """`intro` seconds of opening title card (0 = only the title over the first
+        notes); `pianist` is credited there, at the end and, after an intro, in a corner."""
         self.notes = list(notes)
         self.theme = theme
         self.ornament = theme.decoration == "arabesque"
@@ -137,12 +155,11 @@ class TilesRenderer:
         self.beats = list(beats)
         self.unit = height / 1080
         self.keys = key_layout(width)
-        self.keyboard_h = round(height * 0.17)
+        self.keyboard_h = _keyboard_height(height)
         self.keyboard_top = height - self.keyboard_h
-        # a whole number of pixels per frame, so the fall is perfectly even
-        self.step = max(1, round(self.keyboard_top / 3.3 / fps))
+        self.step = _pixels_per_frame(height, fps)
         self.pixels_per_second = self.step * fps
-        self.lookahead = self.keyboard_top / self.pixels_per_second
+        self.lookahead = fall_seconds(height, fps)
         self.glow_pad = self._px(self.theme.glow_size * 2.5)
         self.sky = None
         if theme.decoration != "none":
@@ -150,7 +167,9 @@ class TilesRenderer:
             self.sky = sky(width, height, self.keyboard_top, theme.decoration_strength)
         self.background = self._background()
         self.keyboard = self._keyboard()
+        self.pianist, self.intro = pianist, intro
         self.header = self._header(title, composer)
+        self.title_card = self._title_card(title, composer) if intro else None
         self._lit = lru_cache(maxsize=None)(self._lit_key)
         self._tile = lru_cache(maxsize=None)(self._tile_sprite)
         self._bloom = lru_cache(maxsize=None)(self._bloom_sprite)
@@ -159,6 +178,7 @@ class TilesRenderer:
         self._ring = lru_cache(maxsize=None)(self._ring_sprite)
         self._halo = lru_cache(maxsize=None)(self._halo_sprite)
         self.cards = self._cards(cards)
+        self.credit = self._credit(title, composer) if intro and pianist else None
         line = theme.hit_line
         self.glowing_line = line == "rainbow" or (line != "off" and theme.key_halo)
         if self.glowing_line:
@@ -261,7 +281,12 @@ class TilesRenderer:
         for char in name:
             draw.text((x, height * 0.66), char, font=small, fill=(178, 182, 204, 255), anchor="lm")
             x += draw.textlength(char, font=small) + spacing
+        self._pianist_line(draw, width / 2, height * 0.86, (222, 224, 240, 255))
         return layer
+
+    def _pianist_line(self, draw: ImageDraw.ImageDraw, x: float, y: float, color) -> None:
+        if self.pianist:
+            draw.text((x, y), f"Piano: {self.pianist}", font=serif_font(self._px(30)), fill=color, anchor="mm")
 
     def _ornate_header(self, title: str, composer: str) -> Image.Image:
         """Ivory title over a gold rule with an eight-point star, spaced gold composer."""
@@ -289,8 +314,90 @@ class TilesRenderer:
         for char in name:
             draw.text((x, height * 0.67), char, font=small, fill=(230, 196, 116, 255), anchor="lm")
             x += draw.textlength(char, font=small) + spacing
+        self._pianist_line(draw, width / 2, height * 0.86, ivory)
         layer.alpha_composite(ink)
         return layer
+
+    # credits
+
+    def _inks(self):
+        """Title, secondary and rule colors of the theme, and its darkest color."""
+        if self.ornament:
+            return (248, 240, 216), (230, 196, 116), (224, 180, 88), (4, 11, 38)
+        left, right = self.theme.hands["left"].accent, self.theme.hands["right"].accent
+        return (244, 240, 232), (190, 194, 214), _mix(left, right, 0.5), self.theme.background[0]
+
+    def _fitted(self, draw: ImageDraw.ImageDraw, text: str, size: int, width: float):
+        """The serif font at `size` (1080p pixels), smaller if the text needs it."""
+        face = serif_font(self._px(size))
+        length = draw.textlength(text, font=face)
+        return face if length <= width else serif_font(max(1, int(self._px(size) * width / length)))
+
+    def _title_card(self, title: str, composer: str) -> Image.Image:
+        """Full-screen opening: title, composer and who plays."""
+        ink, secondary, rule, dark = self._inks()
+        width, height = self.width, self.height
+        layer = Image.new("RGBA", (width, height), (*dark, 0))
+        # darkest behind the text, so the background still shows around it
+        y = np.linspace(-1, 1, height)[:, None]
+        x = np.linspace(-1, 1, width)[None, :]
+        shade = np.clip(1.25 - np.sqrt((x / 0.95) ** 2 + (y / 0.9) ** 2), 0, 1)
+        layer.putalpha(Image.fromarray((90 + 140 * shade).astype(np.uint8)))
+        words = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(words)
+        room, middle = width * 0.9, width / 2
+        draw.text(
+            (middle, height * 0.36), title, font=self._fitted(draw, title, 150, room), fill=(*ink, 255), anchor="mm"
+        )
+        rule_y, gap, half = round(height * 0.475), self._px(30), self._px(230)
+        for side in (-1, 1):
+            draw.line((middle + side * gap, rule_y, middle + side * half, rule_y), fill=(*rule, 255), width=self._px(2))
+        if self.ornament:
+            draw.polygon(star_points(middle, rule_y, self._px(18), 8, 0.6), fill=(*rule, 255))
+        else:
+            draw.polygon(star_points(middle, rule_y, self._px(10), 4, 0.5), fill=(*rule, 255))
+        draw.text(
+            (middle, height * 0.56), composer, font=self._fitted(draw, composer, 58, room),
+            fill=(*secondary, 255), anchor="mm",
+        )
+        if self.pianist:
+            line = f"Piano: {self.pianist}"
+            draw.text(
+                (middle, height * 0.67), line, font=self._fitted(draw, line, 46, room), fill=(*ink, 255), anchor="mm"
+            )
+        layer.alpha_composite(words)
+        return layer
+
+    def _credit(self, title: str, composer: str) -> tuple[Image.Image, int, int] | None:
+        """Small "title · composer / Piano: name" in a top corner beside every key
+        the piece plays, so it never covers a note; cards sit lower, at mid height."""
+        pitches = [n.pitch for n in self.notes if n.pitch in self.keys]
+        free = free_widths(pitches, self.width)
+        side = 0 if free[0] >= free[1] else 1
+        margin = self._px(CARD_MARGIN)
+        room = free[side] - 2 * margin
+        ink, secondary, _, _ = self._inks()
+        lines = ((f"{title} · {composer}", ink), (f"Piano: {self.pianist}", secondary))
+        probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+        longest = max(probe.textlength(text, font=serif_font(self._px(28))) for text, _ in lines)
+        size = int(self._px(28) * min(1.0, room / longest)) if longest else 0
+        if size < self._px(17):
+            return None
+        face, line_h, pad = serif_font(size), round(size * 1.3), self._px(6)
+        width = int(max(probe.textlength(text, font=face) for text, _ in lines)) + 2 * pad
+        image = Image.new("RGBA", (width, 2 * line_h + 2 * pad), (0, 0, 0, 0))
+        shadow = Image.new("L", image.size, 0)
+        anchor, x = ("la", pad) if side == 0 else ("ra", width - pad)
+        for row, (text, _) in enumerate(lines):
+            ImageDraw.Draw(shadow).text((x, pad + row * line_h), text, font=face, fill=220, anchor=anchor)
+        image.paste((0, 0, 0, 255), (0, 0), shadow.filter(ImageFilter.GaussianBlur(self._px(3))))
+        words = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(words)
+        for row, (text, color) in enumerate(lines):
+            draw.text((x, pad + row * line_h), text, font=face, fill=(*color, 225), anchor=anchor)
+        image.alpha_composite(words)
+        left = margin - pad if side == 0 else self.width - margin - width + pad
+        return image, left, self._px(58)
 
     # sprites
 
@@ -598,13 +705,23 @@ class TilesRenderer:
                     image.paste(sprite, (round(px) - sprite.width // 2, round(py) - sprite.height // 2), sprite)
 
     def _draw_header(self, image: Image.Image, t: float) -> None:
-        alpha = max(_fade(t, 0.1, 8.0, 1.0), _fade(t, self.duration - 3.5, self.duration + 10, 1.2))
+        ending = _fade(t, self.duration - 3.5, self.duration + 10, 1.2)
+        opening = 0.0 if self.intro else _fade(t, 0.1, 8.0, 1.0)
+        self._blend(image, self.header, (0, 0), max(opening, ending))
+        if self.title_card:  # fully visible from the first frame, gone at `intro`
+            self._blend(image, self.title_card, (0, 0), float(np.clip((self.intro - t) / 0.8, 0, 1)))
+        if self.credit:
+            picture, x, y = self.credit
+            shown = float(np.clip((t - self.intro) / 0.8, 0, 1))
+            self._blend(image, picture, (x, y), shown * (1 - min(1.0, ending * 3)))
+
+    def _blend(self, image: Image.Image, layer: Image.Image, position, alpha: float) -> None:
         if alpha <= 0:
             return
-        mask = self.header.getchannel("A")
+        mask = layer.getchannel("A")
         if alpha < 1:
             mask = mask.point(lambda a: round(a * alpha))
-        image.paste(self.header, (0, 0), mask)
+        image.paste(layer, position, mask)
 
     def _draw_progress(self, image: Image.Image, t: float) -> None:
         height = self._px(4)

@@ -1,5 +1,6 @@
 """Render a piece folder into an .mp4."""
 
+import math
 import tempfile
 import wave
 from collections.abc import Callable, Iterator
@@ -9,11 +10,13 @@ import numpy as np
 
 from piano_video.audio import Note, decode, pad_wav, read_notes, read_samples, synthesize
 from piano_video.audio_sync import SAMPLE_RATE, AudioAlignment, estimate_alignment
-from piano_video.config import Piece
+from piano_video.config import Piece, pianist
+from piano_video.tiles import fall_seconds
 from piano_video.video import encode, frame_count, gain_for_peak, run_lengths, true_peak
 
 TAIL_SECONDS = 2.0
-LEAD_SECONDS = 3.5  # time for the first tiles to fall before they sound
+LEAD_SECONDS = 3.5  # score mode: silence before the first note
+INTRO_SECONDS = 3.5  # tiles mode: opening title card, gone before the first tiles fall
 HEADER_RATIO = 0.11
 Log = Callable[[str], None]
 
@@ -37,7 +40,10 @@ def render(piece: Piece, output_dir: Path, log: Log = print, at: float | None = 
 
         # the video starts before the audio when the first note needs room to fall
         first = alignment.to_audio(min(n.onset for n in notes))
-        lead = round(max(0.0, LEAD_SECONDS - first) * fps) / fps
+        needed = LEAD_SECONDS
+        if video["mode"] == "tiles":
+            needed = opening_seconds(fall_seconds(height, fps), piece.narration)
+        lead = math.ceil(round(max(0.0, needed - first) * fps, 6)) / fps
         moved = alignment.apply(notes, delay=lead)
         duration = max(lead + length + 0.5, max(n.onset + n.duration for n in moved) + TAIL_SECONDS)
         times = np.arange(frame_count(duration, fps)) / fps
@@ -73,6 +79,13 @@ def render(piece: Piece, output_dir: Path, log: Log = print, at: float | None = 
         log(f"ganancia constante de audio: {gain:+.2f} dB")
         encode(frames, padded, output, width, height, fps, duration, gain)
     return output
+
+
+def opening_seconds(fall: float, cards) -> float:
+    """Video time of the first note: after the title card, its tiles have to fall,
+    and a narration card that starts before the note must not overlap the title."""
+    before_first_note = max([0.0, *(-card.start for card in cards)])
+    return INTRO_SECONDS + max(fall, before_first_note)
 
 
 def _prepare_audio(piece: Piece, notes: list[Note], wav: Path, log: Log) -> AudioAlignment:
@@ -163,8 +176,10 @@ def _tiles_frames(
     renderer = TilesRenderer(
         notes, video["width"], video["height"], info["title"], info["composer"],
         hands=assign_hands(notes, hands), beats=beats, fps=video["fps"], duration=duration,
-        theme=piece.theme, cards=piece.narration,
+        theme=piece.theme, cards=piece.narration, pianist=pianist(piece), intro=INTRO_SECONDS,
     )
+    if renderer.pianist and renderer.credit is None:
+        log("AVISO: no hay espacio fuera de las teclas para el crédito permanente")
     return renderer.frames(times)
 
 
@@ -200,7 +215,10 @@ def _score_frames(
         return engraver.state(active.measure_at(q), active.at(q, hold_last=True))
 
     header = Image.new("RGB", (width, header_h), "white")
-    draw_header(ImageDraw.Draw(header), width, header_h, info["title"], info["composer"], (30, 30, 30))
+    composer = info["composer"]
+    if pianist(piece):
+        composer = f"{composer} · Piano: {pianist(piece)}"
+    draw_header(ImageDraw.Draw(header), width, header_h, info["title"], composer, (30, 30, 30))
     header_pixels = np.asarray(header)
 
     runs = run_lengths(state_at(to_midi(t)) for t in times)

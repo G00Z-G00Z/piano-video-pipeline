@@ -13,6 +13,7 @@ El estilo tiene además una capa base, los temas de [`themes/`](../themes/) ([Es
 
 | Clave | Qué controla | Valores |
 | --- | --- | --- |
+| `channel.pianist` | Quién toca: aparece en la portada, en el crédito de la esquina y al final. Cada pieza puede cambiarlo | texto de una línea, hasta 60 caracteres; `""` quita el crédito |
 | `video.width`, `video.height`, `video.fps` | Formato de salida | enteros positivos |
 | `video.mode` | Qué se ve | `score` (partitura) o `tiles` (notas cayendo) |
 | `style.theme` y el resto de `style` | Aspecto del modo `tiles` | ver [Estilo](#estilo) |
@@ -128,6 +129,17 @@ docker compose run --rm pipeline preview pieces/<pieza> --at 20   # output/<piez
 El Arabesque es un ejemplo completo: [`piece.toml`](../pieces/arabesque/piece.toml).
 
 La tipografía y colores del título y las tarjetas, el teclado y los tiempos todavía no se configuran. El texto de la narración va en `narration.toml`.
+
+## Créditos
+
+En el modo `tiles` el video empieza con una portada de 3.5 s (título, compositor y `Piano: <nombre>`) que se desvanece antes de que caigan las primeras notas. El audio se atrasa lo necesario, así que sigue sincronizado. Mientras suena la pieza queda un crédito pequeño en una esquina superior, fuera de las teclas que toca; si la pieza ocupa casi todo el teclado y no cabe, se omite con un aviso. Al final vuelve el título con el nombre. En modo `score` no hay portada: el nombre va junto al compositor.
+
+Para otra persona en una pieza, o para no poner nombre:
+
+```toml
+[channel]
+pianist = "Otro Nombre"   # "" = sin crédito
+```
 
 ## Narración
 
