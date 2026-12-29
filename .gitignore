@@ -8,3 +8,16 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Secretos y archivos locales
+.env
+.pytest_cache/
+output/*
+!output/.gitkeep
+
+# Grabaciones y medios (viven en Drive)
+*.mid
+*.midi
+*.wav
+*.mp4
+*.sf2

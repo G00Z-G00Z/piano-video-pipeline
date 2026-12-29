@@ -1,7 +1,20 @@
 [project]
 name = "piano-video-pipeline"
 version = "0.1.0"
-description = "Add your description here"
+description = "Turn a piano MIDI recording into a video"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
+
+[project.scripts]
+piano-video = "piano_video.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "piano_video"

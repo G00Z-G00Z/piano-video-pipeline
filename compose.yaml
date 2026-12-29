@@ -1,0 +1,7 @@
+services:
+  pipeline:
+    build: .
+    volumes:
+      - ./config:/app/config:ro
+      - ./pieces:/app/pieces:ro
+      - ./output:/app/output
