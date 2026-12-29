@@ -41,4 +41,8 @@ Se agregarán aquí, conforme existan, la carpeta de entrada local o de Drive, l
 piano-video validate pieces/arabesque          # revisa la configuración
 piano-video validate pieces/arabesque --files  # además exige que existan los archivos
 piano-video show pieces/arabesque              # configuración final combinada
+piano-video render pieces/arabesque            # genera output/arabesque/arabesque.mp4
+piano-video render pieces/arabesque --mode tiles --output output/prueba
 ```
+
+`--mode` sobrescribe `video.mode` solo para esa corrida.

@@ -2,4 +2,9 @@
 .venv
 .env
 output
+odd
 **/__pycache__
+**/*.mid
+**/*.midi
+**/*.wav
+**/*.mp4
