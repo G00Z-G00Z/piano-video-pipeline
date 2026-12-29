@@ -25,3 +25,6 @@ Delivery strategy: push to `main` per repo CLAUDE.md (user rule).
 ## Progress
 
 - Engram mirror: pending (Engram tools unavailable in this session).
+- Commits: `2dbd5ef` (score, deps, docs; assessed medium, under budget) and `c0d00e2` (render code; assessed high, native review granted, 4 lenses approved, acknowledged). Self-review findings fixed before commit (rest highlight hold, subprocess errors, atomic encode, multi-part guard).
+- Advisory follow-ups (non-blocking): readability in `tiles.py:60` and `score.py:117-123`, float tile rectangles in `tiles.py:85-92`, test helper in `tests/test_video.py`. Tiles mode shows overlapping blocks; hand split by pitch.
+- Next: T5 user reviews `output/arabesque/arabesque.mp4`; then push to `main` and T6 (plan checkbox).
