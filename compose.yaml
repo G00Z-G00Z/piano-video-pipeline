@@ -1,6 +1,8 @@
 services:
   pipeline:
     build: .
+    # Run as the host user so files in output/ belong to you.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     volumes:
       - ./config:/app/config:ro
       - ./pieces:/app/pieces:ro

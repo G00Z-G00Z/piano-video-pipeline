@@ -6,14 +6,14 @@ Es mi portafolio de piano y, a la vez, un proyecto para demostrar que un canal d
 
 ## Estado
 
-**En preparación. Todavía no genera videos.**
+**Prueba de concepto.** Ya genera el video del Arabesque; falta revisarlo y publicarlo.
 
 | Parte | Estado |
 | --- | --- |
 | Plan y documentación | Escritos |
 | Configuración y validación (`piano-video`) | Funciona |
-| Imagen de Docker con las herramientas de audio y video | Base lista |
-| Render del video | Pendiente |
+| Imagen de Docker con las herramientas de audio y video | Lista |
+| Render del video (partitura sincronizada o notas cayendo) | Prueba de concepto |
 | Subida a YouTube y descarga desde Drive | Pendiente |
 | Automatización con n8n (fase 2) | Pendiente |
 
@@ -46,6 +46,7 @@ Con Docker:
 
 ```bash
 docker compose run --rm pipeline validate pieces/arabesque
+docker compose run --rm pipeline render pieces/arabesque   # output/arabesque/arabesque.mp4
 ```
 
 Sin Docker, con [uv](https://docs.astral.sh/uv/):
