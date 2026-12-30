@@ -6,6 +6,7 @@ import pytest
 from piano_video.adapters import fluidsynth, process
 from piano_video.adapters.ffmpeg import gain_for_peak
 from piano_video.adapters.midi import read_midi, write_midi
+from piano_video.adapters.score import match_hands
 from piano_video.domain.notes import LEFT, Note, Pedal
 
 
@@ -49,3 +50,10 @@ def test_gain_brings_the_peak_to_minus_one_dbtp():
     assert gain_for_peak(-9.5) == pytest.approx(8.5)
     assert gain_for_peak(0.3) == pytest.approx(-1.3)
     assert gain_for_peak(float("-inf")) == 0.0
+
+
+def test_a_score_that_cannot_be_read_is_a_value_error(tmp_path):
+    score = tmp_path / "score.musicxml"
+    score.write_text("<score-partwise><part>", encoding="utf-8")
+    with pytest.raises(ValueError, match="no se pudo leer"):
+        match_hands(score, tmp_path / "a.mid", [])

@@ -38,7 +38,7 @@ source = "file"
 file = "recording.mp3"      # no va en git
 ```
 
-La partitura solo decide qué mano toca cada nota. Sin ella, las notas debajo del do central son de la mano izquierda, y el programa lo avisa.
+La partitura solo decide qué mano toca cada nota; si se usa o no lo dice [`style.hands.split`](#separación-de-manos).
 
 ## Estilo
 
@@ -49,6 +49,7 @@ background = "fondo.jpg"   # imagen, relativa al archivo que la nombra
 [style.hands]
 left = "#2cf2dc"
 right = "#ffbf2e"
+split = "auto"             # "auto", "pitch" u "off"
 
 [style.text]               # portada, crédito y tarjetas
 font = "EB Garamond"       # una fuente instalada en la imagen (o DejaVu Serif, DejaVu Sans)
@@ -75,6 +76,25 @@ El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SO
 ### Colores de las manos
 
 `hands.left` y `hands.right` definen el color de las notas, las teclas encendidas, los destellos y las partículas de cada mano (las teclas negras salen un poco más oscuras y las partículas, más claras). Para ajustar cada uno por separado se usan las claves de color de MIDIVisualizer: sin sufijo son la mano derecha y con `-1` la izquierda.
+
+### Separación de manos
+
+`hands.split` decide cuándo cada mano tiene su color. Se fija en `config/pipeline.toml` y cada pieza puede cambiarlo en su `piece.toml`:
+
+```toml
+[style.hands]
+split = "pitch"
+```
+
+| Valor | Con partitura | Sin partitura |
+| --- | --- | --- |
+| `auto` (por defecto) | Según la partitura | No separa: todas las notas con el color `right` |
+| `pitch` | Según la partitura | Por altura: debajo del do central, izquierda |
+| `off` | No separa (no lee la partitura) | No separa |
+
+- Si la partitura existe pero no se puede usar (ilegible, más de una parte o ninguna nota emparejada), el programa avisa y hace lo mismo que sin partitura.
+- Con partitura usable, las notas sin pareja se separan por altura, en `auto` y en `pitch`.
+- Un nombre de partitura mal escrito es un error de configuración con cualquier valor.
 
 ### Opciones de MIDIVisualizer
 

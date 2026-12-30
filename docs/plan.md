@@ -37,7 +37,7 @@ Lo más importante es generar el video y subirlo. Automatizar viene después.
 
 ## Decisiones propuestas
 
-- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella, las manos se separan por altura.
+- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella no se separan las manos, salvo que se pida por altura ([`style.hands.split`](configuracion.md#separación-de-manos)).
 - **Audio:** el video puede usar el audio grabado (alineado automáticamente con el MIDI) o sintetizar el MIDI con un soundfont. El Arabesque usa la grabación, porque el soundfont libre suena pobre.
 - **Orquestación:** en la fase 1 todo se corre desde el repo; en la fase 2, n8n mueve el flujo (Drive, correo, subida).
 - **Render:** en Docker. En la fase 1 corre en mi computadora; en la fase 2, como servicio aparte que n8n llama (propuesta: Railway; Lambda como opción).

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from piano_video.application.ports import Tools
 from piano_video.domain.alignment import AudioAlignment, estimate_alignment
-from piano_video.domain.hands import assign_channels, release_before_restrike
+from piano_video.domain.hands import assign_channels, release_before_restrike, single_hand
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.overlay import build_overlay
 from piano_video.domain.settings import Piece
@@ -123,13 +123,20 @@ class RenderPiece:
         return alignment
 
     def _hands(self, piece: Piece, notes: list[Note]) -> list[Note]:
-        fallback = "manos separadas por altura (debajo del do central, izquierda)"
-        hands: dict[int, str] = {}
+        """Apply `style.hands.split`: the score when it can be used, else pitch or one color."""
+        split = piece.style.split
+        if split == "off":
+            return single_hand(notes)
+        by_pitch = "manos separadas por altura (debajo del do central, izquierda)"
+        fallback = by_pitch if split == "pitch" else "sin separar manos: todas las notas en un solo color"
         if piece.score is None:
-            self.log(f"AVISO: la pieza no declara partitura; {fallback}")
+            problem = "la pieza no declara partitura"
         else:
             try:
-                hands = self.tools.matcher.match(piece.score, piece.midi, notes)
+                if hands := self.tools.matcher.match(piece.score, piece.midi, notes):
+                    return assign_channels(notes, hands)
+                problem = "no se pudo usar la partitura (ninguna nota emparejada)"
             except ValueError as error:
-                self.log(f"AVISO: no se pudo usar la partitura ({error}); {fallback}")
-        return assign_channels(notes, hands)
+                problem = f"no se pudo usar la partitura ({error})"
+        self.log(f"AVISO: {problem}; {fallback}")
+        return assign_channels(notes, {}) if split == "pitch" else single_hand(notes)

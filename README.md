@@ -85,7 +85,7 @@ Con la grabación completa puesta (MIDI y `recording.mp3`) se omite `--audio syn
    file = "recording.mp3"
    ```
 
-2. Pon ahí el MIDI, el audio y, si la tienes, la partitura.
+2. Pon ahí el MIDI, el audio y, si la tienes, la partitura. Sin partitura las manos no se separan (un solo color); con `split = "pitch"` en `[style.hands]` se separan por altura, y con `"off"` nunca ([detalle](docs/configuracion.md#separación-de-manos)).
 3. Opcional: crea `pieces/<pieza>/narration.toml` con las tarjetas de texto ([formato](docs/configuracion.md#narración)).
 4. Pon tu nombre en `channel.pianist` de [`config/pipeline.toml`](config/pipeline.toml).
 5. Revisa, mira un cuadro y genera el video:

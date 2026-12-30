@@ -5,7 +5,7 @@ import pytest
 
 from piano_video.application.ports import Tools
 from piano_video.application.render import RenderPiece
-from piano_video.domain.notes import Note
+from piano_video.domain.notes import LEFT, RIGHT, Note
 from piano_video.domain.settings import AudioSettings, Piece, Style, VideoFormat
 
 
@@ -50,9 +50,9 @@ class Fake:
         self.calls["still"] = kwargs
 
 
-def piece(tmp_path, score=None):
+def piece(tmp_path, score=None, split="auto"):
     audio = AudioSettings("file", file=tmp_path / "a.mp3", offset=-2.0, scale=1.5)
-    style = Style(tmp_path / "bg.png", "#000000", "#ffffff")
+    style = Style(tmp_path / "bg.png", "#000000", "#ffffff", split=split)
     return Piece(tmp_path, "T", "C", "Ana", tmp_path / "a.mid", score, VideoFormat(1920, 1080, 60),
                  audio, style, ())
 
@@ -73,24 +73,56 @@ def test_notes_and_audio_share_one_timeline(tmp_path):
     assert frames["first"] == 0 and frames["count"] == video["frame_count"]
 
 
-def test_without_a_score_hands_are_split_by_pitch_with_a_warning(tmp_path):
-    fake = Fake()
-    run(tmp_path, fake)
-    assert [n.channel for n in fake.calls["frames"]["notes"]] == [0, 1]
-    assert any("por altura" in line for line in fake.logs)
+def channels(fake):
+    return [n.channel for n in fake.calls["frames"]["notes"]]
 
 
-def test_the_score_match_decides_the_hands(tmp_path):
-    fake = Fake(hands={0: "left", 1: "right"})
-    run(tmp_path, fake, score=tmp_path / "s.musicxml")
-    assert [n.channel for n in fake.calls["frames"]["notes"]] == [1, 0]
-    assert not any("por altura" in line for line in fake.logs)
+def warned(fake, *parts):
+    return any(line.startswith("AVISO") and all(p in line for p in parts) for line in fake.logs)
 
 
-def test_an_unusable_score_falls_back_with_a_warning(tmp_path):
+@pytest.mark.parametrize(
+    "split, score, expected",
+    [
+        ("auto", False, [RIGHT, RIGHT]),
+        ("auto", True, [LEFT, RIGHT]),
+        ("pitch", False, [RIGHT, LEFT]),
+        ("pitch", True, [LEFT, RIGHT]),
+        ("off", False, [RIGHT, RIGHT]),
+        ("off", True, [RIGHT, RIGHT]),
+    ],
+)
+def test_the_split_setting_decides_the_hands(tmp_path, split, score, expected):
+    fake = Fake(hands={0: "left", 1: "right"})  # the opposite of what the pitch would say
+    run(tmp_path, fake, score=tmp_path / "s.musicxml" if score else None, split=split)
+    assert channels(fake) == expected
+
+
+def test_off_never_reads_the_score(tmp_path):
     fake = Fake(fail_match=True)
+    run(tmp_path, fake, score=tmp_path / "s.musicxml", split="off")
+    assert not warned(fake)
+
+
+@pytest.mark.parametrize("split", ["auto", "pitch"])
+def test_unmatched_notes_of_a_score_match_go_by_pitch(tmp_path, split):
+    fake = Fake(hands={0: "left"})
+    run(tmp_path, fake, score=tmp_path / "s.musicxml", split=split)
+    assert channels(fake) == [LEFT, LEFT]
+
+
+@pytest.mark.parametrize("fake", [Fake(fail_match=True), Fake(hands={})], ids=["error", "no matches"])
+def test_an_unusable_score_is_not_split_in_auto(tmp_path, fake):
     run(tmp_path, fake, score=tmp_path / "s.musicxml")
-    assert any("two parts" in line and "por altura" in line for line in fake.logs)
+    assert channels(fake) == [RIGHT, RIGHT]
+    assert warned(fake, "no se pudo usar la partitura", "un solo color")
+
+
+def test_an_unusable_score_is_guessed_by_pitch_when_asked(tmp_path):
+    fake = Fake(fail_match=True)
+    run(tmp_path, fake, score=tmp_path / "s.musicxml", split="pitch")
+    assert channels(fake) == [RIGHT, LEFT]
+    assert warned(fake, "two parts", "por altura")
 
 
 def test_preview_renders_only_a_short_run_up_to_the_frame(tmp_path):

@@ -30,6 +30,12 @@ def test_piece_overrides_defaults(tmp_path):
     assert piece.style.left == "#000000" and piece.style.right == "#ffbf2e"
 
 
+def test_the_hand_split_is_auto_and_a_piece_can_override_it(tmp_path):
+    assert load_piece(make_piece(tmp_path), DEFAULTS).style.split == "auto"
+    directory = make_piece(tmp_path, '[style.hands]\nsplit = "off"\n')
+    assert load_piece(directory, DEFAULTS).style.split == "off"
+
+
 def test_background_is_relative_to_the_file_that_declares_it(tmp_path):
     (tmp_path / "bg.png").write_bytes(b"")
     piece = load_piece(make_piece(tmp_path, '[style]\nbackground = "bg.png"\n'), DEFAULTS)
@@ -47,6 +53,7 @@ def test_background_is_relative_to_the_file_that_declares_it(tmp_path):
         ("[nada]\nx = 1\n", "nada"),
         ('[style]\ntheme = "calm"\n', "style.theme"),
         ('[style.hands]\nleft = "red"\n', "style.hands.left"),
+        ('[style.hands]\nsplit = "score"\n', "style.hands.split"),
         ("[style.card]\nbox_opacity = 2\n", "box_opacity"),
         ('[style.text]\nfont = "a,b"\n', "style.text.font"),
         ('[channel]\npianist = "a\\nb"\n', "channel.pianist"),

@@ -20,6 +20,8 @@ __all__ = [
 MAX_PIANIST = 60
 AUDIO_SOURCES = ("synth", "file")
 PRIVACY = ("private", "unlisted", "public")
+# when the notes of each hand get their own color (see application.render)
+HAND_SPLITS = ("auto", "pitch", "off")
 
 # What the timing and the text layout need from MIDIVisualizer; always written to its config.
 VISUALIZER_BASE = {"keyboard-size": 0.25, "time-scale": 0.5, "min-key": 21, "max-key": 108}
@@ -67,6 +69,7 @@ class Style:
     text: TextStyle = TextStyle()
     card: CardStyle = CardStyle()
     visualizer: Mapping = field(default_factory=lambda: dict(VISUALIZER_BASE))
+    split: str = "auto"  # one of HAND_SPLITS
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,7 @@ _SCHEMA = {
     "piece": ("title", "composer", "midi", "score"),
     "audio": ("source", "soundfont", "file", "offset", "scale"),
     "style": ("background", "hands", "text", "card", "visualizer"),
-    "style.hands": ("left", "right"),
+    "style.hands": ("left", "right", "split"),
     "style.text": _TEXT_KEYS,
     "style.card": _CARD_KEYS,
     "text": ("language", "subtitles"),
@@ -204,6 +207,10 @@ def _visualizer(table: Mapping) -> dict:
 def _style(settings: Mapping) -> Style:
     hands = {k: _color(_required(settings, "style.hands", k), f"style.hands.{k}") for k in ("left", "right")}
 
+    split = _table(settings, "style.hands").get("split", "auto")
+    if split not in HAND_SPLITS:
+        raise ConfigError(f"style.hands.split debe ser uno de {HAND_SPLITS}")
+
     text_values = {}
     for key, value in _table(settings, "style.text").items():
         name = f"style.text.{key}"
@@ -235,6 +242,7 @@ def _style(settings: Mapping) -> Style:
         text=TextStyle(**text_values),
         card=CardStyle(**card_values),
         visualizer=_visualizer(_table(settings, "style.visualizer")),
+        split=split,
     )
 
 

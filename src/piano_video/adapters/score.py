@@ -25,7 +25,10 @@ def match_hands(score: Path, midi: Path, notes: Sequence[Note], log=print) -> di
     with tempfile.TemporaryDirectory() as tmp:
         tagged = Path(tmp) / "score.musicxml"
         tagged.write_text(add_note_ids(score.read_text(encoding="utf-8")), encoding="utf-8")
-        parts = partitura.load_musicxml(str(tagged)).parts
+        try:
+            parts = partitura.load_musicxml(str(tagged)).parts
+        except Exception as error:  # a broken file raises whatever the XML parser raises
+            raise ValueError(f"no se pudo leer la partitura: {error}") from error
     if len(parts) != 1:
         raise ValueError(
             f"la partitura tiene {len(parts)} partes; se admite una sola parte de piano con dos pentagramas"
