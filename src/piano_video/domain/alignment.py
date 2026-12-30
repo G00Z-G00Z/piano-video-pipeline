@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from piano_video.audio import Note
+from piano_video.domain.notes import Note
 
 SAMPLE_RATE = 22050
 HOP = 220  # about 10 ms

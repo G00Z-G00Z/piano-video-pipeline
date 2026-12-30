@@ -1,10 +1,25 @@
-FROM python:3.12-slim
+# MIDIVisualizer (draws background, keyboard, falling notes and effects), pinned to v7.3.
+FROM debian:bookworm-slim AS midivisualizer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates git cmake make g++ pkg-config xorg-dev libgl1-mesa-dev libgtk-3-dev \
+    libnotify-dev libasound2-dev
+RUN git init /src \
+    && git -C /src fetch --depth 1 https://github.com/kosua20/MIDIVisualizer.git 1c942137679bc1846fd278d1e57ff91c71e94b72 \
+    && git -C /src checkout FETCH_HEAD
+# No FFmpeg headers on purpose: only its PNG export is used.
+RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /build -j"$(nproc)" --target MIDIVisualizer
+
+FROM python:3.12-slim-bookworm AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ffmpeg fluidsynth fluid-soundfont-gm libcairo2 fonts-dejavu-core fonts-ebgaramond \
+        ffmpeg fluidsynth fluid-soundfont-gm fontconfig fonts-dejavu-core fonts-ebgaramond \
+        tini xvfb xauth libgl1 libgl1-mesa-dri libgtk-3-0 libnotify4 libasound2 \
+        libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 \
     && rm -rf /var/lib/apt/lists/*
 
+COPY --from=midivisualizer /build/MIDIVisualizer /usr/local/bin/MIDIVisualizer
 COPY --from=ghcr.io/astral-sh/uv:0.7.8 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv
 
@@ -14,14 +29,24 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY README.md ./
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
+COPY assets ./assets
 COPY config ./config
-COPY themes ./themes
 COPY pieces ./pieces
 
-# Writable caches for any user id (compose runs as the host user).
-ENV PATH=/opt/venv/bin:$PATH HOME=/tmp MPLCONFIGDIR=/tmp/matplotlib
+# Software OpenGL; writable caches for any user id (compose runs as the host user).
+ENV PATH=/opt/venv/bin:$PATH HOME=/tmp MPLCONFIGDIR=/tmp/matplotlib \
+    LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 RUN useradd --create-home app
 USER app
 
-ENTRYPOINT ["piano-video"]
+# tini reaps the X server that xvfb-run starts; as PID 1 it would hang.
+ENTRYPOINT ["tini", "--", "piano-video"]
 CMD ["--help"]
+
+FROM runtime AS test
+USER root
+RUN uv sync --frozen --no-editable
+COPY tests ./tests
+USER app
+ENTRYPOINT ["tini", "--", "pytest", "-p", "no:cacheprovider"]
+CMD []

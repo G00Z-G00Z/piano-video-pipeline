@@ -8,13 +8,46 @@ pianist = "Eduardo Gómez"  # quién toca: sale en la portada y el crédito; "" 
 width = 1920
 height = 1080
 fps = 60
-mode = "score"
 
 [style]
-# Estilo por defecto de todas las canciones (modo "tiles"): un tema de themes/.
-# Cualquier valor del tema se puede cambiar aquí ([style.background], [style.effects]...)
-# y cada piece.toml puede volver a cambiarlo. Ver docs/configuracion.md
-theme = "calm"
+background = "../assets/backgrounds/calm.png"  # relativo a este archivo
+
+[style.hands]
+left = "#2cf2dc"   # turquesa
+right = "#ffbf2e"  # oro
+
+[style.text]       # portada, crédito y tarjetas (ASS/libass)
+font = "EB Garamond"
+color = "#f8f1dc"
+accent = "#e0b458"
+
+[style.card]
+box_color = "#000000"
+box_opacity = 0.45
+
+[style.visualizer]  # cualquier opción de MIDIVisualizer (ver docs/configuracion.md)
+min-key = 21
+max-key = 108
+keyboard-size = 0.2
+time-scale = 0.5    # velocidad de caída
+color-bg = [0.02, 0.06, 0.2]
+bg-img-opacity = 1.0
+bg-img-behind-keyboard = false
+show-keyboard = true
+color-bg-keyboard = [0.85, 0.82, 0.74]  # teclas blancas: marfil apagado
+color-keyboard = [0.05, 0.05, 0.09]     # teclas negras y separaciones
+keyboard-highlight = true
+show-notes = true
+show-flashes = true
+flashes-size = 1.0
+show-particles = true
+particles-count = 120
+show-blur = true
+show-blur-notes = true
+blur-attenuation = 0.9
+show-pedal = false
+show-wave = false
+show-score = false
 
 [audio]
 source = "synth"  # "synth" (FluidSynth) o "file" (audio grabado)

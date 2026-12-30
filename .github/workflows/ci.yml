@@ -13,9 +13,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv run --locked pytest
-      - run: docker compose build
+      - name: Build as the runner's user
+        run: |
+          echo "HOST_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "HOST_GID=$(id -g)" >> "$GITHUB_ENV"
+          docker compose build
+      - name: Unit tests
+        run: docker compose run --rm --build test
       - run: docker compose run --rm pipeline validate pieces/arabesque
-      - name: El soundfont existe en la imagen
-        run: docker compose run --rm --entrypoint test pipeline -f /usr/share/sounds/sf2/FluidR3_GM.sf2
+      - name: Real render of a tiny piece (MIDIVisualizer, FluidSynth, libass, ffmpeg)
+        run: |
+          mkdir -p pieces/ci-smoke
+          cat > pieces/ci-smoke/piece.toml <<'TOML'
+          [piece]
+          title = "Smoke"
+          composer = "CI"
+          midi = "recording.mid"
+          [video]
+          width = 640
+          height = 360
+          fps = 15
+          TOML
+          printf '[[card]]\nstart = 0\nend = 3\nside = "left"\nes = "Hola"\nen = "Hello"\n' \
+            > pieces/ci-smoke/narration.toml
+          docker compose run --rm -T --entrypoint python pipeline -c '
+          import sys, mido
+          midi = mido.MidiFile()
+          track = midi.add_track()
+          for note in (60, 64, 48, 67):
+              track.append(mido.Message("note_on", note=note, velocity=80, time=0))
+              track.append(mido.Message("note_off", note=note, time=480))
+          midi.save(file=sys.stdout.buffer)
+          ' > pieces/ci-smoke/recording.mid
+          docker compose run --rm pipeline render pieces/ci-smoke
+          test -s output/ci-smoke/ci-smoke.mp4

@@ -1,38 +1,13 @@
 [piece]
 title = "Arabesque"
 composer = "Friedrich Burgmüller"
-midi = "recording.mid"
-score = "score.musicxml"
+midi = "recording.mid"      # no va en git
+score = "score.musicxml"    # decide qué mano toca cada nota
 
-[video]
-mode = "tiles"
-
-# Look of this piece: a faint lattice of interlacing stars, turquoise and gold notes.
-# Starts from themes/vivid.toml and changes what differs (docs/configuracion.md).
-[style]
-theme = "vivid"
-decoration = "arabesque"
-decoration_strength = 0.5   # 0 hides the ornament, 1 is its most visible
-hit_line = "#f2bd55"
-
-[style.hands.right]   # gold
-hue = [36, 49]
-range = [62, 90]
-accent = "#ffbf2e"
-
-[style.hands.left]    # turquoise
-hue = [166, 186]
-range = [45, 67]
-accent = "#2cf2dc"
-
-[style.background]
-top = "#050f33"       # deep lapis
-bottom = "#04313a"    # deep teal
-
-[style.effects]
-sparks = 18
-glow = 0.85
+# The look comes from config/pipeline.toml; override here what differs, for example:
+# [style]
+# background = "background.jpg"   # relative to this folder
 
 [audio]
 source = "file"
-file = "recording.mp3"   # no va en git
+file = "recording.mp3"      # no va en git
