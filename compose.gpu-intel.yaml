@@ -1,0 +1,15 @@
+# Draw on an Intel GPU (Mesa). Opt in from .env:
+#   COMPOSE_FILE=compose.yaml:compose.gpu-intel.yaml
+#   INTEL_CARD, VIDEO_GID, RENDER_GID   (see .env.example)
+services:
+  pipeline:
+    build:
+      target: gpu
+    image: piano-video-pipeline-gpu
+    environment:
+      PIANO_VIDEO_VGL_DEVICE: ${INTEL_CARD:?define INTEL_CARD en .env (por ejemplo /dev/dri/card1)}
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:?define VIDEO_GID en .env}"
+      - "${RENDER_GID:?define RENDER_GID en .env}"

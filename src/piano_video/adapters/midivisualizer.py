@@ -5,7 +5,7 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from piano_video.adapters import process
+from piano_video.adapters import process, virtualgl
 from piano_video.adapters.midi import write_midi
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.settings import Style, VideoFormat
@@ -56,8 +56,25 @@ def build_config(visualizer: Mapping, preroll: float, background: str, left: str
 
 
 class MidiVisualizer:
-    def __init__(self, log=print):
-        self.log = log
+    def __init__(self, log=print, vgl_device: str | None = None):
+        self.log, self.vgl_device = log, vgl_device
+
+    def _run_headless(self, command: list[str], video: VideoFormat, home: str):
+        """Run an OpenGL program on a virtual screen, on the GPU when a device was asked for."""
+        env = {**os.environ, "HOME": home, "XDG_CONFIG_HOME": home, "XDG_DATA_HOME": home}
+        return process.run(
+            ["xvfb-run", "-a", "-s", f"-screen 0 {video.width}x{video.height}x24",
+             *virtualgl.wrap(command, self.vgl_device)],
+            env=virtualgl.environment(env, self.vgl_device),
+        )
+
+    def _check_gpu(self, video: VideoFormat, home: str) -> None:
+        """Fail now rather than draw slowly by software when a GPU was asked for."""
+        try:
+            info = self._run_headless(["glxinfo", "-B"], video, home)
+        except RuntimeError as error:
+            raise RuntimeError(f"se pidió dibujar con GPU ({self.vgl_device}) y falló: {error}") from error
+        self.log(f"dibujando con GPU: {virtualgl.gpu_renderer(info.stdout.decode(errors='replace'))}")
 
     def render(
         self,
@@ -96,15 +113,16 @@ class MidiVisualizer:
         # MIDIVisualizer writes ceil((notes end + preroll + postroll) * fps) frames
         postroll = (count - 0.5) / fps - local_preroll - end
         with tempfile.TemporaryDirectory() as home:  # it saves its last settings there
-            result = process.run(
+            if self.vgl_device:
+                self._check_gpu(video, home)
+            result = self._run_headless(
                 [
-                    "xvfb-run", "-a", "-s", f"-screen 0 {width}x{height}x24",
                     "MIDIVisualizer", "--midi", str(midi), "--config", str(config),
                     "--size", str(width), str(height), "--hide-window", "1",
                     "--format", "PNG", "--framerate", str(fps),
                     "--postroll", f"{postroll:.6f}", "--export", str(frames),
                 ],
-                env={**os.environ, "HOME": home, "XDG_CONFIG_HOME": home, "XDG_DATA_HOME": home},
+                video, home,
             )
         sizes = [path.stat().st_size for path in frames.glob("*.png")]
         written = len(sizes)
