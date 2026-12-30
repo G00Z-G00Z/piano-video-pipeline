@@ -1,6 +1,6 @@
 # Constitución de piano-video-pipeline
 
-Reglas que todo spec, plan y cambio de este repo tiene que cumplir. Las propias del ETL están en [`etl/constitution.md`](../../etl/constitution.md).
+Reglas que todo spec, plan y cambio de este repo tiene que cumplir. Las propias del ETL están en [`etl/.specify/memory/constitution.md`](../../etl/.specify/memory/constitution.md).
 
 ## Principios
 

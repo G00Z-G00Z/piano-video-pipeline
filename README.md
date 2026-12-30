@@ -15,7 +15,7 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 | Configuración y validación (`piano-video`) | Funciona |
 | Render del video en Docker | Funciona (prueba de concepto) |
 | CLI instalable (fase 1) | Especificada, sin código |
-| Drive y YouTube (fase 2, otro repo) | Especificado; la subida está en el PR #1 |
+| Drive y YouTube (fase 2, otro repo) | Especificado; la subida está en [`etl/`](etl/README.md) |
 
 ## Cómo correrlo
 

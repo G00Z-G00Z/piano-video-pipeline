@@ -45,7 +45,8 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 
 ### Fase 2: ETL de Drive a YouTube ([otro repo](../etl/README.md))
 
-- [ ] Crear el repo y mover ahí el código de subida del [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1)
+- [x] Código de subida del [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1) pasado a [`etl/`](../etl/README.md)
+- [ ] Crear el repo público y mover ahí `etl/`
 - [ ] Primera subida real, después de aprobar el video
 - [ ] Descarga de grabaciones desde Drive
 - [ ] Un comando que haga todo sin repetir lo ya hecho

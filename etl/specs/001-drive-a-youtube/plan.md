@@ -41,16 +41,11 @@ tests/
 
 ## Código que ya existe
 
-Del [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1) se mueve:
+Traído del [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1) a `src/piano_youtube_etl/`, con sus pruebas y [la guía de Google Cloud](../../docs/youtube.md):
 
-| Origen | Destino |
-| --- | --- |
-| `domain/publishing.py` | `domain/publishing.py` |
-| `application/publish.py` | `application/publish.py` |
-| `adapters/youtube.py` | `adapters/youtube.py` |
-| `adapters/upload_log.py` | `adapters/state.py` |
-| `tests/test_publishing.py`, `tests/test_youtube.py` | `tests/` |
-| `docs/youtube.md` (guía de Google Cloud) | `docs/youtube.md` |
+- `piano-etl auth` y `piano-etl publish <pieza> --video ARCHIVO` (con `--dry-run`, `--privacy` y `--again`).
+- Sube como `private` hasta que exista `approve` (FR-005 y FR-010). No pasarlo a `public` antes.
+- El registro de subidas está en `output/<pieza>/youtube.json`.
 
 ## Google
 

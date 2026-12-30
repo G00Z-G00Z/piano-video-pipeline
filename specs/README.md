@@ -9,7 +9,7 @@ Este repo se desarrolla guiado por specs con [Spec Kit](https://github.com/githu
 | 1. Generar videos | [001 Línea de comandos](001-cli-de-video/spec.md) | Implementada; faltan [ajustes de frontera](001-cli-de-video/tasks.md) |
 | 1. Generar videos | [002 CLI instalable](002-cli-instalable/spec.md) | Pendiente |
 | Futuro | [003 Servicio de render](003-servicio-de-render/spec.md) | Aplazado |
-| 2. ETL (otro repo) | [001 Drive a YouTube](../etl/specs/001-drive-a-youtube/spec.md) | Pendiente; [vive aquí por ahora](../etl/README.md) |
+| 2. ETL (otro repo) | [001 Drive a YouTube](../etl/specs/001-drive-a-youtube/spec.md) | Pendiente; [vive en `etl/` mientras se crea](../etl/README.md) |
 
 Cada carpeta tiene `spec.md` (qué y por qué), `plan.md` (cómo), `tasks.md` (en qué orden) y, si expone algo a otros programas, `contracts/`.
 
