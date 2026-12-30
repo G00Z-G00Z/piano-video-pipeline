@@ -6,7 +6,7 @@
 | --- | --- |
 | [Plan](plan.md) | Qué quiero lograr, requisitos, fases y riesgos |
 | [Pipeline](pipeline.md) | Los pasos desde la grabación hasta YouTube |
-| [Arquitectura](arquitectura/README.md) | Cómo está hoy el código: flujos, módulos, archivos y librerías |
+| [Arquitectura](arquitectura/README.md) | Capas del código, flujos, módulos y librerías |
 | [Setup](setup.md) | Con qué equipo y servicios trabajo |
 | [n8n y Drive](n8n-drive.md) | Fase 2: cómo se detectan las grabaciones, se revisan y se publican |
 | [Configuración](configuracion.md) | Qué se puede ajustar por canal y por pieza |

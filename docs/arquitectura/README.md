@@ -1,62 +1,53 @@
-# Arquitectura: cómo está hoy
+# Arquitectura
 
 [← Documentación](../README.md)
 
-Estos documentos describen el código tal como está en el commit `009bfe4`. No proponen cambios.
+`piano-video` es un programa de línea de comandos en Python que convierte la grabación MIDI de una pieza en un `.mp4`. No dibuja: coordina herramientas externas.
 
-## La idea en una página
+| Quién | Qué hace |
+| --- | --- |
+| [MIDIVisualizer](https://github.com/kosua20/MIDIVisualizer) | Fondo, teclado, notas que caen y efectos (un PNG por cuadro) |
+| ffmpeg + libass | Portada, crédito y tarjetas; audio; video final |
+| FluidSynth | Sintetiza el MIDI cuando no hay audio grabado |
+| partitura + Parangonar | Emparejan la partitura con la interpretación para saber la mano de cada nota |
+| Este repo | Configuración, tiempos, sincronía del audio, manos, posición del texto y orden |
 
-El repo convierte la grabación MIDI de una pieza de piano en un video `.mp4`. Es un programa de línea de comandos en Python llamado `piano-video`.
+## Capas
 
-**Qué entra:**
+```mermaid
+flowchart TD
+    CLI["cli.py: arma las piezas"] --> APP["application: caso de uso y puertos"]
+    CLI --> AD["adapters: TOML, MIDI, partitura, ffmpeg, FluidSynth, MIDIVisualizer, ASS"]
+    APP --> DOM["domain: reglas y modelos"]
+    AD --> DOM
+```
 
-- `config/pipeline.toml`: valores por defecto de todos los videos.
-- `themes/<nombre>.toml`: el aspecto visual de partida.
-- `pieces/<pieza>/`: `piece.toml`, la partitura MusicXML, `narration.toml` (opcional), el MIDI y, si se usa, el audio grabado. El MIDI y el audio no están en git.
-
-**Qué pasa:**
-
-1. Se combinan los archivos TOML y las opciones de la línea de comandos, y se validan.
-2. Se leen las notas del MIDI.
-3. Se prepara el audio: FluidSynth sintetiza el MIDI, o ffmpeg decodifica una grabación y el código calcula dónde cae el MIDI dentro de ella.
-4. Se dibujan los cuadros del video en uno de dos modos:
-   - `tiles`: notas que caen sobre un teclado. Es un dibujante propio hecho con Pillow y numpy. Es el que usa el Arabesque.
-   - `score`: la partitura grabada por Verovio, con las notas que suenan en rojo.
-5. ffmpeg recibe los cuadros por una tubería y los une con el audio.
-
-**Qué sale:** `output/<pieza>/<pieza>.mp4`, o `output/<pieza>/preview.png` con el comando `preview`.
-
-**Qué todavía no existe en el código:** descarga desde Drive, subida a YouTube, miniatura, archivo de subtítulos y n8n.
+- **`domain`** no lee archivos ni ejecuta programas y no importa ningún adaptador. Solo usa la biblioteca estándar y numpy.
+- **`application`** dice qué pasa y en qué orden. Habla con el exterior por los protocolos de `ports.py`.
+- **`adapters`** implementa esos puertos.
+- **`cli.py`** es el único que conoce los adaptadores concretos.
 
 ## Dónde está cada cosa
 
 ```text
-src/piano_video/   el programa (15 módulos)
-config/            valores por defecto del canal
-themes/            aspectos visuales (calm, vivid)
-pieces/arabesque/  la única pieza
-tests/             pruebas con pytest
-docs/              documentación
-odd/tasks/         notas de trabajo de las sesiones que construyeron el repo
+src/piano_video/
+  domain/        settings, narration, notes, hands, timeline, alignment, overlay, errors
+  application/   render, ports
+  adapters/      toml_config, midi, score, ffmpeg, fluidsynth, midivisualizer, ass, process
+  cli.py
+config/          valores por defecto del canal
+assets/          fondo por defecto
+pieces/          una carpeta por pieza
+tests/           pruebas con pytest
 ```
-
-Los módulos se agrupan así:
-
-| Grupo | Módulos |
-| --- | --- |
-| Entrada y configuración | `cli`, `config`, `themes` |
-| Orquestación y video | `render`, `video` |
-| Audio y sincronía | `audio`, `audio_sync`, `sync` |
-| Modo `tiles` | `tiles`, `narration`, `night`, `arabesque`, `text` |
-| Modo `score` | `score` |
 
 ## Índice
 
 | Documento | Contenido |
 | --- | --- |
-| [Cómo correrlo](uso.md) | Comandos, opciones reales y requisitos |
-| [Flujos](flujos.md) | Diagramas: pipeline, dependencias, cuadros, audio, configuración y otros |
-| [Módulos](modulos.md) | Qué hace cada módulo de Python y cada prueba |
-| [Inventario](inventario.md) | Cada archivo del repo y si se usa |
-| [Código propio y librerías](librerias.md) | Qué está hecho a mano y qué viene de fuera |
-| [Observaciones](observaciones.md) | Cosas raras o frágiles, con archivo y línea |
+| [Flujos](flujos.md) | El render paso a paso y los relojes del video |
+| [Módulos](modulos.md) | Qué hace cada módulo y cada prueba |
+| [Librerías y programas](librerias.md) | Qué viene de fuera |
+| [Observaciones](observaciones.md) | Límites y cosas frágiles conocidas |
+
+Los comandos y las claves de configuración están en [Configuración](../configuracion.md).
