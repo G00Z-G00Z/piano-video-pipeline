@@ -1,22 +1,33 @@
-# ETL: de Drive a YouTube (fase 2)
+# piano-youtube-etl
 
-[← README](../README.md)
+Baja mis grabaciones de Google Drive, genera el video con [piano-video-pipeline](https://github.com/G00Z-G00Z/piano-video-pipeline) y, cuando lo apruebo, lo sube a YouTube. Guarda configuraciones y guiones; nunca videos ni credenciales.
 
-Todavía no hay código. Esta carpeta guarda los specs del segundo repo hasta que exista, y está pensada para copiarse completa.
+## Estado
 
-El ETL baja las grabaciones de Google Drive, genera el video con la [CLI de este repo](../specs/002-cli-instalable/spec.md) y, cuando lo apruebas, lo sube a YouTube. El segundo repo será público: guarda configuraciones y guiones, nunca videos.
-
-| Documento | Contenido |
+| Parte | Estado |
 | --- | --- |
-| [Constitución](constitution.md) | Reglas del repo |
-| [Spec](specs/001-drive-a-youtube/spec.md) | Qué hace |
-| [Plan](specs/001-drive-a-youtube/plan.md) | Cómo |
-| [Tareas](specs/001-drive-a-youtube/tasks.md) | En qué orden |
-| [Configuración de publicación](specs/001-drive-a-youtube/contracts/publish-toml.md) | El `publish.toml` de cada pieza |
+| Autorizar el canal y subir un video ya generado | Código y pruebas; sin probar contra una cuenta real |
+| Drive, render, aprobación y `run` | Solo especificado |
 
-## Cómo moverlo a su repo
+## Uso
 
-1. Crear el repo y correr ahí `specify init --here --integration claude`.
-2. Copiar `constitution.md` a `.specify/memory/constitution.md` y `specs/` a la raíz.
-3. Cambiar los enlaces a `../specs/` por la URL de este repo.
-4. Traer el código de subida del [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1) (ver [plan](specs/001-drive-a-youtube/plan.md#código-que-ya-existe)) y borrar esta carpeta de aquí.
+Solo necesitas Docker.
+
+```bash
+cp .env.example .env
+docker compose build
+docker compose run --rm --service-ports etl auth                  # una vez, ver docs/youtube.md
+docker compose run --rm etl publish pieces/example --video output/example/example.mp4 --dry-run
+docker compose run --rm --build test
+```
+
+## Documentación
+
+- [Subir a YouTube](docs/youtube.md)
+- [Constitución](.specify/memory/constitution.md)
+- [Spec](specs/001-drive-a-youtube/spec.md), [plan](specs/001-drive-a-youtube/plan.md) y [tareas](specs/001-drive-a-youtube/tasks.md)
+- [Configuración de publicación](specs/001-drive-a-youtube/contracts/publish-toml.md)
+
+## Licencia
+
+[MIT](LICENSE).

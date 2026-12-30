@@ -1,12 +1,12 @@
 # Tareas: de Drive a YouTube
 
-**Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md). Depende de la [CLI instalable](../../../specs/002-cli-instalable/tasks.md), salvo T001 a T004.
+**Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md). Depende de la [CLI instalable](https://github.com/G00Z-G00Z/piano-video-pipeline/blob/claude/project-thread-v0tq13/specs/002-cli-instalable/tasks.md), salvo T001 a T004.
 
 ## Preparación
 
-- [ ] T001 Crear el repo `piano-youtube-etl` (Edu) y mover esta carpeta
+- [ ] T001 Crear el repo público `piano-youtube-etl` (Edu) y mover ahí la carpeta `etl/`; repuntar a `main` los enlaces al pipeline
 - [ ] T002 Crear el proyecto de Google Cloud y el cliente OAuth (Edu)
-- [ ] T003 Traer el código de subida del PR #1 con sus pruebas
+- [x] T003 Traer el código de subida del PR #1 con sus pruebas (`auth` y `publish`)
 - [ ] T004 Primera subida real con un video que Edu ya aprobó, para confirmar que queda público
 
 ## Historia 1 (P1)
