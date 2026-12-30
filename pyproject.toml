@@ -24,6 +24,3 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "piano_video"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]  # etl/ is its own project

@@ -28,4 +28,4 @@ Recordings (`*.mid`, `*.wav`, `*.mp4`) are gitignored; they live in Drive and in
 
 - This repo uses [Spec Kit](https://github.com/github/spec-kit). Read `specs/README.md` and `.specify/memory/constitution.md` before changing behavior.
 - Specify, plan and break into tasks before writing code; update the spec in the same commit as a behavior change.
-- This repo only generates videos. Drive and YouTube belong to the ETL (`etl/`, moving to its own repo).
+- This repo only generates videos. Drive and YouTube belong to https://github.com/G00Z-G00Z/piano-video-scripts.

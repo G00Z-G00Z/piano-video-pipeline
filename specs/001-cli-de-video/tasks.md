@@ -11,7 +11,7 @@
 - [ ] T002 Quitar `[publish]` y `[text]` de `config/pipeline.toml`, `src/piano_video/domain/settings.py` y sus pruebas
 - [ ] T003 [P] Quitar `DRIVE_INPUT_FOLDER_ID` y `REVIEW_EMAIL` de `.env.example`
 - [ ] T004 [P] Actualizar `docs/pipeline.md`, `docs/configuracion.md`, `docs/docker.md` y el README
-- [ ] T005 Cerrar el PR #1 sin mezclarlo, cuando su código ya esté en el repo del ETL
+- [x] T005 Cerrar el PR #1 sin mezclarlo: su código está en piano-video-scripts
 
 ## Resultado para otros programas (FR-010)
 
@@ -20,4 +20,4 @@
 
 ## Datos personales
 
-- [ ] T008 Dejar `channel.pianist` vacío en `config/pipeline.toml`; el nombre de Edu va en la configuración del ETL, cuando exista
+- [ ] T008 Dejar `channel.pianist` vacío en `config/pipeline.toml`; el nombre de Edu va en la configuración de piano-video-scripts

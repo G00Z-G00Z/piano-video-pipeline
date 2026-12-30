@@ -8,7 +8,7 @@
 
 ### Historia 1: pedir un video por HTTP (P1)
 
-Otro programa (n8n, o el ETL en la nube) manda la carpeta de una pieza, espera y descarga el MP4.
+Otro programa (n8n, o piano-video-scripts en la nube) manda la carpeta de una pieza, espera y descarga el MP4.
 
 **Prueba independiente**: con el servicio levantado, tres llamadas con `curl` (crear, consultar, descargar) entregan el mismo video que la línea de comandos.
 
@@ -56,7 +56,7 @@ Otro programa (n8n, o el ETL en la nube) manda la carpeta de una pieza, espera y
 
 ## Supuestos (por confirmar)
 
-- **S-1**: n8n y el ETL lo llaman por **HTTP**, no ejecutando comandos.
+- **S-1**: n8n y piano-video-scripts lo llaman por **HTTP**, no ejecutando comandos.
 - **S-2**: La pieza viaja dentro del pedido y el video se descarga; no hay carpeta compartida. Así funciona igual en local y en la nube.
 - **S-3**: Un solo usuario de confianza. No hay cuentas, cuotas ni varias máquinas.
 - **S-4**: Primero corre en la computadora de Edu; la nube (Railway) se decide después de medir ahí.
