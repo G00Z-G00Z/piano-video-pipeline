@@ -5,14 +5,11 @@ description = "Turn a piano MIDI recording into a video"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "cairosvg>=2.9.1",
-    "lxml>=6.2.1",
+    "mido>=1.3",
     "numpy>=2.6.0",
     "parangonar>=3.4.2",
     "partitura>=1.9.1",
-    "pillow>=13.0.0",
-    "tqdm>=4.70.2",
-    "verovio>=6.5.0",
+    "tqdm>=4.70",  # parangonar imports it without declaring it
 ]
 
 [project.scripts]

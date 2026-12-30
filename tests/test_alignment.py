@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from piano_video.audio import Note
-from piano_video.audio_sync import SAMPLE_RATE, AlignmentError, estimate_alignment
+from piano_video.domain.notes import Note
+from piano_video.domain.alignment import SAMPLE_RATE, AlignmentError, estimate_alignment
 
 
 def make_notes(count: int = 120, seed: int = 1) -> list[Note]:

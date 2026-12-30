@@ -1,0 +1,135 @@
+"""Render a piece into a video, or one frame of it."""
+
+import tempfile
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+from piano_video.application.ports import Tools
+from piano_video.domain.alignment import AudioAlignment, estimate_alignment
+from piano_video.domain.hands import assign_channels, release_before_restrike
+from piano_video.domain.notes import Note, Pedal
+from piano_video.domain.overlay import build_overlay
+from piano_video.domain.settings import Piece
+from piano_video.domain.timeline import fall_seconds, plan_timeline
+
+# frames rendered before a previewed one, so effects look as they will in the video
+PREVIEW_WARMUP_SECONDS = 3.0
+
+
+class RenderPiece:
+    def __init__(self, tools: Tools, log: Callable[[str], None] = print):
+        self.tools, self.log = tools, log
+
+    def __call__(self, piece: Piece, output_dir: Path, at: float | None = None) -> Path:
+        """Write the video, or with `at` only the PNG of the frame at that second of it."""
+        video, style = piece.video, piece.style
+        notes, pedals = self.tools.midi.read(piece.midi)
+        if not notes:
+            raise ValueError(f"{piece.midi} no tiene notas")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            wav = work / "audio.wav"
+            alignment = self._audio(piece, notes, wav)
+            notes = self._hands(piece, notes)
+            # the renderer and the text run on the recording's speed
+            scale = alignment.scale
+            notes = [replace(n, onset=n.onset * scale, duration=n.duration * scale) for n in notes]
+            pedals = [Pedal(p.time * scale, p.value) for p in pedals]
+            notes = release_before_restrike(notes)
+
+            keys = (style.visualizer["min-key"], style.visualizer["max-key"])
+            hidden = sum(1 for n in notes if not keys[0] <= n.pitch <= keys[1])
+            if hidden:
+                self.log(f"AVISO: {hidden} notas quedan fuera del teclado (min-key, max-key)")
+            keyboard = style.visualizer["keyboard-size"]
+            timeline = plan_timeline(
+                min(n.onset for n in notes),
+                max(n.onset + n.duration for n in notes),
+                alignment.offset,
+                self.tools.audio.seconds(wav),
+                piece.cards,
+                fall_seconds(keyboard, style.visualizer["time-scale"]),
+                video.fps,
+            )
+            if at is not None and not 0 <= at < timeline.duration:
+                raise ValueError(f"--at debe estar entre 0 y {timeline.duration:.1f} s")
+            overlay = build_overlay(
+                notes, video, style.text, style.card, piece.title, piece.composer, piece.pianist,
+                piece.cards, timeline.first_note, timeline.duration, keyboard, keys,
+            )
+            if piece.pianist and overlay.credit is None:
+                self.log("AVISO: no hay espacio fuera de las teclas para el crédito permanente")
+            subtitles = work / "text.ass"
+            self.tools.text.write(overlay, video, style, subtitles)
+
+            first, count = 0, timeline.frames
+            if at is not None:
+                last = min(round(at * video.fps), timeline.frames - 1)
+                first = max(0, last - round(PREVIEW_WARMUP_SECONDS * video.fps))
+                count = last - first + 1
+            self.log(
+                f"{len(notes)} notas, {timeline.duration:.2f} s, primera nota en {timeline.first_note:.3f} s; "
+                f"MIDIVisualizer dibuja {count} cuadros"
+            )
+            frames = self.tools.visualizer.render(
+                notes, pedals, style=style, video=video, preroll=timeline.preroll,
+                first=first, count=count, workdir=work,
+            )
+            if at is not None:
+                output = output_dir / "preview.png"
+                self.tools.compositor.still(frames, subtitles=subtitles, at=at, output=output)
+                return output
+            output = output_dir / f"{piece.directory.resolve().name}.mp4"
+            self.log(f"componiendo {output}")
+            self.tools.compositor.video(
+                frames, subtitles=subtitles, audio=wav, audio_delay=timeline.audio_delay,
+                fps=video.fps, frame_count=timeline.frames, output=output,
+            )
+            return output
+
+    def _audio(self, piece: Piece, notes: list[Note], wav: Path) -> AudioAlignment:
+        """Write the audio as WAV and say where the MIDI falls inside it."""
+        settings = piece.audio
+        if settings.source == "synth":
+            if settings.offset is not None or settings.scale is not None:
+                self.log("AVISO: audio.offset y audio.scale se ignoran con el audio sintetizado")
+            self.log("sintetizando audio con FluidSynth")
+            self.tools.audio.synthesize(piece.midi, settings.soundfont, wav)
+            return AudioAlignment(0.0, 1.0, 1.0)
+
+        source = piece.directory / settings.file
+        self.log(f"usando el audio {source}")
+        self.tools.audio.decode(source, wav)
+        if settings.offset is not None:
+            scale = 1.0 if settings.scale is None else settings.scale
+            self.log(f"desfase manual {settings.offset:+.3f} s, escala {scale:.6f}")
+            return AudioAlignment(settings.offset, scale, 1.0)
+
+        alignment = estimate_alignment(self.tools.audio.samples(wav), notes)
+        drift = (alignment.scale - 1) * (notes[-1].onset - notes[0].onset)
+        self.log(
+            f"alineación de audio: desfase {alignment.offset:+.3f} s, escala {alignment.scale:.6f} "
+            f"(deriva {drift * 1000:+.0f} ms en la pieza), confianza {alignment.confidence:.2f}"
+        )
+        for window in alignment.windows:
+            self.log(
+                f"  ventana {window.start:.1f}-{window.end:.1f} s: correlación {window.correlation:.2f}, "
+                f"residuo {window.residual * 1000:+.1f} ms"
+            )
+        for warning in alignment.warnings:
+            self.log(f"AVISO: {warning}")
+        return alignment
+
+    def _hands(self, piece: Piece, notes: list[Note]) -> list[Note]:
+        fallback = "manos separadas por altura (debajo del do central, izquierda)"
+        hands: dict[int, str] = {}
+        if piece.score is None:
+            self.log(f"AVISO: la pieza no declara partitura; {fallback}")
+        else:
+            try:
+                hands = self.tools.matcher.match(piece.score, piece.midi, notes)
+            except ValueError as error:
+                self.log(f"AVISO: no se pudo usar la partitura ({error}); {fallback}")
+        return assign_channels(notes, hands)
