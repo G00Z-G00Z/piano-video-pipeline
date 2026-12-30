@@ -6,7 +6,7 @@ Este repo es un programa de línea de comandos (`piano-video`) que corre dentro 
 
 ## Requisitos
 
-Solo [Docker](https://docs.docker.com/get-docker/) con Compose. No se instala nada más: no hace falta Python, ffmpeg, GPU ni pantalla.
+Solo [Docker](https://docs.docker.com/get-docker/) con Compose. No se instala nada más: no hace falta Python, ffmpeg, GPU ni pantalla. Si tienes una GPU, puedes [usarla para dibujar](#dibujar-con-gpu-opcional).
 
 ## Del clon al video
 
@@ -121,19 +121,48 @@ show-particles = false
 
 `docker compose run --rm pipeline show pieces/<pieza>` imprime la configuración final. Todas las opciones están en [Configuración](configuracion.md).
 
+## Dibujar con GPU (opcional)
+
+Por defecto MIDIVisualizer dibuja por software (CPU). En Linux puede dibujar con una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se sigue codificando con x264 en la CPU. Se activa en `.env` con uno de los archivos `compose.gpu-*.yaml`.
+
+NVIDIA (requiere el [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) en el equipo):
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.gpu-nvidia.yaml
+NVIDIA_DRIVER_VERSION=555.58.02   # nvidia-smi --query-gpu=driver_version --format=csv,noheader
+```
+
+Se monta `libnvidia-gpucomp.so.<versión>` desde `/usr/lib/x86_64-linux-gnu/` porque el toolkit 1.12.1 no la incluye. La ruta es la de Ubuntu y derivados; si tu driver no tiene ese archivo, el contenedor no arranca.
+
+Intel (no necesita nada extra en el equipo):
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.gpu-intel.yaml
+INTEL_CARD=/dev/dri/card1         # ls -l /dev/dri/by-path dice qué cardN es la Intel
+VIDEO_GID=44                      # getent group video
+RENDER_GID=110                    # getent group render
+```
+
+Luego `docker compose build` (crea la imagen `piano-video-pipeline-gpu`, aparte de la normal) y los mismos comandos de siempre. El log dice qué GPU se usó (`dibujando con GPU: …`). Si OpenGL termina dibujando por software, `render` y `preview` fallan con un error en vez de seguir lento. Para volver al dibujo por software, quita `COMPOSE_FILE`.
+
 ## Recursos que consume
 
-Medido a mano en un Intel i7-9750H (6 núcleos, 12 hilos) con 16 GB de RAM, sin GPU (dibujo por software). Arabesque, 66.75 s a 1080p60 con grabación:
+Medido a mano en un Intel i7-9750H (6 núcleos, 12 hilos) con 16 GB de RAM. Arabesque, 66.75 s a 1080p60 con grabación, una corrida por columna:
 
-| Medida | Valor |
-| --- | --- |
-| Tiempo total del `render` | 5 min 49 s (dibujar 4 min 49 s, codificar 54 s) |
-| CPU | 9.6 de 12 hilos en promedio, pico de 10.7 |
-| Memoria | pico de 1.8 GB (1.2 GB en uso activo) |
-| Disco temporal | 586 MB |
-| Video final | 24 MB |
-| Imagen de Docker | 1.61 GB |
-| `preview` | 20 s |
+| Medida | Software (sin GPU) | NVIDIA GTX 1660 Ti Max-Q | Intel UHD 630 |
+| --- | --- | --- | --- |
+| Tiempo total del `render` | 5 min 49 s | 2 min 33 s | 2 min 44 s |
+| Dibujar | 4 min 49 s | 1 min 33 s | 1 min 43 s |
+| Codificar (x264, CPU) | 54 s | 54 s | 55 s |
+| CPU, promedio (pico) de 12 hilos | 9.6 (10.7) | 7.1 (8.6) | 6.9 (8.7) |
+| Memoria, pico (en uso activo) | 1.8 GB (1.2 GB) | 1.7 GB (1.1 GB) | 1.7 GB (1.1 GB) |
+| Disco temporal | 586 MB | 0.43 GB | 0.44 GB |
+| Video final | 24 MB | 24 MB | 24 MB |
+| Imagen de Docker | 1.61 GB | 1.63 GB | 1.63 GB |
+
+El dibujo con GPU es unas 3 veces más rápido y los cuadros se ven igual (las partículas no son idénticas píxel a píxel). El `preview` por software tarda 20 s; con GPU no se midió.
+
+También se probó codificar con NVENC: en un clip de 20 s tardó 7 s contra 12-14 s de x264, pero el archivo salió casi 3 veces más grande (21 MB contra 7.5 MB). No se adoptó.
 
 El tiempo de construcción de la imagen no se midió.
 
