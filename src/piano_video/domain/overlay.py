@@ -119,15 +119,25 @@ def build_overlay(
         if width < MIN_CARD_WIDTH * unit:
             raise ValueError(f"no hay espacio para tarjetas en el lado {card.side!r}: usa el otro lado")
         inner = width - 2 * padding
+        try:
+            es_lines = _lines(card.es, card_style.es_size * unit, inner)
+            en_lines = _lines(card.en, card_style.en_size * unit, inner)
+        except ValueError as error:
+            raise ValueError(
+                f"la tarjeta de {card.start} s: {error}; parte la palabra, sube style.card.width "
+                "o baja style.card.es_size y en_size"
+            ) from None
         height = 2 * padding + round(
             unit * LINE_HEIGHT * (
-                _lines(card.es, card_style.es_size * unit, inner) * card_style.es_size
-                + card_style.en_size * 0.6
-                + _lines(card.en, card_style.en_size * unit, inner) * card_style.en_size
+                es_lines * card_style.es_size + card_style.en_size * 0.6 + en_lines * card_style.en_size
             )
         )
         if top + height > keyboard_top - margin:
-            raise ValueError(f"la tarjeta de {card.start} s es demasiado alta para el espacio sobre el teclado")
+            raise ValueError(
+                f"la tarjeta de {card.start} s es demasiado alta para el espacio sobre el teclado: "
+                "acorta el texto o reparte en dos tarjetas, sube style.card.width "
+                "o baja style.card.es_size y en_size"
+            )
         x = margin if card.side == "left" else video.width - margin - width
         boxes.append(
             CardBox(first_note + card.start, first_note + card.end, x, width, top, top + height, card.es, card.en)

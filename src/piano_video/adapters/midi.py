@@ -30,8 +30,10 @@ def read_midi(path: Path) -> tuple[list[Note], list[Pedal]]:
                     notes.append(Note(onset, time - onset, message.note, velocity, message.channel))
             elif message.type == "control_change" and message.control == SUSTAIN:
                 pedals.append(Pedal(time, message.value))
-    except (EOFError, KeyError, ValueError, OSError) as error:
-        raise ValueError(f"no se pudo leer el MIDI {path}: {error}") from error
+    except (EOFError, IndexError, KeyError, TypeError, ValueError, OSError) as error:
+        # mido raises a bare EOFError for empty or cut files
+        reason = str(error) or ("el archivo está vacío o cortado" if isinstance(error, EOFError) else repr(error))
+        raise ValueError(f"no se pudo leer el MIDI {path}: {reason}") from error
     return sorted(notes, key=lambda n: (n.onset, n.pitch)), pedals
 
 
