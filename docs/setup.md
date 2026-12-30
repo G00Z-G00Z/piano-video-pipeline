@@ -16,11 +16,11 @@ No tengo micrófono, cámara ni experiencia editando video. Por eso todo el vide
 
 ## Para desarrollar
 
-Necesitas Docker, o Python 3.12+ con [uv](https://docs.astral.sh/uv/).
+Solo necesitas Docker; ver [cómo correrlo](../README.md#cómo-correrlo).
 
 ```bash
 git clone https://github.com/G00Z-G00Z/piano-video-pipeline
 cd piano-video-pipeline
-uv run piano-video validate pieces/arabesque
-uv run pytest
+docker compose run --rm pipeline validate pieces/arabesque
+docker compose run --rm --build test
 ```

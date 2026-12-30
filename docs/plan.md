@@ -20,7 +20,7 @@ Lo más importante es generar el video y subirlo. Automatizar viene después.
 ### Fase 1: desde el repo
 
 - [ ] Tomo la grabación de una carpeta local o la descargo de Drive
-- [ ] El video muestra notas cayendo o la partitura, con el texto de contexto
+- [ ] El video muestra notas cayendo, con el texto de contexto
 - [ ] Texto en español, subtítulos en inglés
 - [ ] Recibo un guion (contexto histórico, importancia, cómo estudiarla) y lo apruebo
 - [ ] Reviso el video y, al aprobarlo, lo subo a YouTube desde el repo
@@ -37,7 +37,7 @@ Lo más importante es generar el video y subirlo. Automatizar viene después.
 
 ## Decisiones propuestas
 
-- **Partitura:** no se genera desde mi MIDI, porque mi tempo y rubato la dejarían ilegible. Se usa una partitura MusicXML de licencia libre y se sincroniza con la grabación. Si una pieza no tiene, se usan notas cayendo.
+- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella, las manos se separan por altura.
 - **Audio:** el video puede usar el audio grabado (alineado automáticamente con el MIDI) o sintetizar el MIDI con un soundfont. El Arabesque usa la grabación, porque el soundfont libre suena pobre.
 - **Orquestación:** en la fase 1 todo se corre desde el repo; en la fase 2, n8n mueve el flujo (Drive, correo, subida).
 - **Render:** en Docker. En la fase 1 corre en mi computadora; en la fase 2, como servicio aparte que n8n llama (propuesta: Railway; Lambda como opción).
@@ -68,5 +68,5 @@ Lo más importante es generar el video y subirlo. Automatizar viene después.
 
 ## Riesgos
 
-- La sincronización partitura + MIDI no está probada de principio a fin. Es lo primero a validar.
+- Si la grabación se aleja mucho de la partitura, el emparejamiento de manos no está probado.
 - YouTube bloquea como privados los videos subidos por API desde proyectos sin auditar, y eso afecta al paso 1.3. Ver [n8n y Drive](n8n-drive.md#youtube).

@@ -4,27 +4,25 @@
 
 Todo se escribe en TOML:
 
-1. [`config/pipeline.toml`](../config/pipeline.toml): valores por defecto del canal, incluido el estilo de todas las canciones.
-2. `pieces/<pieza>/piece.toml`: datos de la pieza. Puede sobrescribir cualquier valor por defecto.
+1. [`config/pipeline.toml`](../config/pipeline.toml): valores por defecto del canal, incluido el estilo de todos los videos.
+2. `pieces/<pieza>/piece.toml`: datos de la pieza. Puede sobrescribir cualquier valor.
+3. La línea de comandos: solo el audio (`--audio`, `--audio-offset`).
 
-El estilo tiene además una capa base, los temas de [`themes/`](../themes/) ([Estilo](#estilo)).
+Las tablas se combinan clave por clave; gana la capa de abajo. Una sección o clave desconocida es un error (menos dentro de `[style.visualizer]`, ver [abajo](#opciones-de-midivisualizer)). `show` imprime el resultado.
 
-## Valores del canal
+## Canal, video y audio
 
 | Clave | Qué controla | Valores |
 | --- | --- | --- |
-| `channel.pianist` | Quién toca: aparece en la portada, en el crédito de la esquina y al final. Cada pieza puede cambiarlo | texto de una línea, hasta 60 caracteres; `""` quita el crédito |
-| `video.width`, `video.height`, `video.fps` | Formato de salida | enteros positivos |
-| `video.mode` | Qué se ve | `score` (partitura) o `tiles` (notas cayendo) |
-| `style.theme` y el resto de `style` | Aspecto del modo `tiles` | ver [Estilo](#estilo) |
+| `channel.pianist` | Quién toca: portada y crédito de la esquina | texto de una línea, hasta 60 caracteres; `""` lo quita |
+| `video.width`, `video.height` | Tamaño del video | enteros positivos pares |
+| `video.fps` | Cuadros por segundo | entero positivo |
 | `audio.source` | De dónde sale el sonido | `synth` (FluidSynth desde el MIDI) o `file` (audio grabado) |
 | `audio.soundfont` | Sonido de piano para `synth` (ruta dentro del contenedor) | ruta a un `.sf2` |
 | `audio.file` | Audio para `file`, relativo a la carpeta de la pieza | mp3, wav o lo que lea ffmpeg |
 | `audio.offset` | Opcional: segundo del audio donde cae el segundo 0 del MIDI; si está, no se estima | número (puede ser negativo) |
-| `audio.scale` | Opcional, solo junto a `offset`: segundos de audio por segundo de MIDI | número positivo, 1.0 por defecto |
-| `text.language` | Idioma del texto en pantalla | código, p. ej. `es` |
-| `text.subtitles` | Idioma de los subtítulos | código, p. ej. `en` |
-| `publish.privacy` | Visibilidad al subir | `private`, `unlisted`, `public` |
+| `audio.scale` | Opcional, solo junto a `offset`: segundos de audio por segundo de MIDI | número positivo |
+| `text.language`, `text.subtitles`, `publish.privacy` | Reservadas: todavía no hacen nada | |
 
 ## Datos de la pieza
 
@@ -32,118 +30,89 @@ El estilo tiene además una capa base, los temas de [`themes/`](../themes/) ([Es
 [piece]
 title = "Arabesque"
 composer = "Friedrich Burgmüller"
-midi = "recording.mid"          # relativo a la carpeta de la pieza
-score = "score.musicxml"        # necesario si video.mode = "score"; en "tiles" separa las manos
+midi = "recording.mid"      # relativo a la carpeta de la pieza
+score = "score.musicxml"    # opcional; si se nombra, el archivo tiene que existir
 
-[video]                          # opcional: sobrescribe el canal
-mode = "tiles"
-
-[style]                          # opcional: aspecto propio (ver Estilo)
-theme = "vivid"
-
-[audio]                          # opcional: audio grabado en vez de sintetizado
+[audio]
 source = "file"
-file = "recording.mp3"           # no va en git
+file = "recording.mp3"      # no va en git
 ```
+
+La partitura solo decide qué mano toca cada nota. Sin ella, las notas debajo del do central son de la mano izquierda, y el programa lo avisa.
 
 ## Estilo
 
-Solo afecta al modo `tiles`. Se arma por capas; cada una sobrescribe únicamente lo que nombra:
-
-1. `themes/<nombre>.toml`: un aspecto completo. El nombre lo da `theme`.
-2. `[style]` en `config/pipeline.toml`: el estilo por defecto de **todas** las canciones.
-3. `[style]` en `pieces/<pieza>/piece.toml`: lo propio de una canción.
-4. La línea de comandos (hoy no tiene opciones de estilo).
-
-Lo que se ponga en la capa 2 también se aplica a las piezas que elijan otro tema.
-
-### Estilo por defecto
-
-El canal usa `theme = "calm"`, sin más cambios.
-
-| Tema | Fondo | Decoración | Notas | Efectos | Línea |
-| --- | --- | --- | --- | --- | --- |
-| `calm` | degradado oscuro | ninguna | un color por mano | sobrios | violeta fija |
-| `vivid` | degradado violeta | cielo nocturno | un color por altura | todos | arcoíris |
-
-Para crear otro tema, copia uno de `themes/` con otro nombre.
-
-### Claves
-
-| Clave | Qué controla | Valores |
-| --- | --- | --- |
-| `decoration` | Dibujo sobre el fondo | `"none"`, `"night"` (luna, aurora, estrellas) o `"arabesque"` (lacería tenue de estrellas de ocho puntas y una cenefa entrelazada arriba, con título y tarjetas en marfil y dorado) |
-| `decoration_strength` | Opcional: cuánto se ve la decoración (no afecta al título ni a las tarjetas) | 0 (oculta) a 1; si falta, 0.5 en `arabesque` y 1 en `night` |
-| `hit_line` | Línea sobre el teclado | `"rainbow"`, un color `"#rrggbb"` o `"off"`; con `key_halo` la línea brilla |
-| `hands.right`, `hands.left`: `colors` | Color de las notas de cada mano | lista de colores: uno es fijo, varios forman un degradado por altura |
-| `hands.*.hue` | Alternativa a `colors`: barrido de tono | `[tono_inicial, tono_final]` en grados |
-| `hands.*.range` | Alturas donde empieza y termina el degradado | `[nota_baja, nota_alta]` en números MIDI; obligatorio si hay degradado |
-| `hands.*.accent` | Opcional: color de la mano en el título, las tarjetas y la barra de avance | `"#rrggbb"` |
-| `background.top`, `background.bottom` | Degradado del fondo | `"#rrggbb"` |
-| `background.image` | Opcional: imagen de fondo en vez del degradado | archivo dentro de la carpeta de la pieza; `""` para ninguna |
-| `background.dim` | Opcional: cuánto se oscurece la imagen | 0 a 1 |
-| `effects.sparks`, `effects.spark_life` | Chispas por nota y su duración | 0 a 80 (0 las apaga); 0.1 a 3 segundos |
-| `effects.glow`, `effects.glow_size` | Brillo de las notas que caen | 0 a 1 (0 lo apaga); 1 a 40 |
-| `effects.key_halo` | Teclas con brillo, halo, resplandor al soltar, borde en las notas y estelas | `true` o `false` |
-| `effects.beams` | Haces de luz sobre las teclas | `true` o `false` |
-| `effects.rings` | Ondas en cada golpe | `true` o `false` |
-
-`validate` rechaza las claves que no existen, los colores mal escritos y los valores fuera de rango.
-
-### Configurar una canción nueva
-
-1. Crea la carpeta `pieces/<pieza>/` con `piece.toml` y sus archivos ([datos de la pieza](#datos-de-la-pieza)).
-2. Sin `[style]` usa el estilo del canal. Para darle el suyo, parte de un tema y cambia lo que haga falta:
-
 ```toml
 [style]
-theme = "vivid"
-decoration = "none"
-hit_line = "#ffd27a"
+background = "fondo.jpg"   # imagen, relativa al archivo que la nombra
 
-[style.hands.right]
-colors = ["#ffb000", "#ffe27a"]
-range = [62, 90]
+[style.hands]
+left = "#2cf2dc"
+right = "#ffbf2e"
 
-[style.hands.left]
-colors = ["#14dcc8"]
+[style.text]               # portada, crédito y tarjetas
+font = "EB Garamond"       # una fuente instalada en la imagen (o DejaVu Serif, DejaVu Sans)
+color = "#f8f1dc"
+accent = "#e0b458"         # compositor y texto en inglés
+title_size = 100           # tamaños en píxeles de un video de 1080p
+composer_size = 48
+credit_size = 32
 
-[style.background]
-image = "fondo.jpg"      # dentro de pieces/<pieza>/
-dim = 0.5
-
-[style.effects]
-sparks = 12
-rings = false
+[style.card]
+es_size = 42
+en_size = 28
+width = 460                # ancho máximo
+box_color = "#000000"
+box_opacity = 0.45         # 0 transparente, 1 opaco
 ```
 
-3. Revisa y mira un cuadro antes de renderizar todo:
+### Fondo
 
-```bash
-docker compose run --rm pipeline validate pieces/<pieza> --files
-docker compose run --rm pipeline preview pieces/<pieza> --at 20   # output/<pieza>/preview.png
-```
+`background` es un archivo de imagen (PNG, JPG, WebP…). Se recorta para llenar el video, así que conviene que sea 16:9. La ruta es relativa al archivo que la declara: en `piece.toml`, a la carpeta de la pieza; en `config/pipeline.toml`, a `config/`. Si no existe, es un error.
 
-`--at` es el segundo del video. El repo es público: solo se suben imágenes de dominio público o con licencia libre (CC0, CC-BY, CC-BY-SA), con su fuente y licencia anotadas junto al archivo.
+El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SOURCE.md): un degradado de lapislázuli a verde azulado, propio y CC0. El repo es público: solo se suben imágenes propias, de dominio público o con licencia libre (CC0, CC-BY, CC-BY-SA), con su fuente y licencia anotadas junto al archivo. Con Docker, la imagen tiene que estar en `pieces/` o `assets/` (las carpetas montadas).
 
-El Arabesque es un ejemplo completo: [`piece.toml`](../pieces/arabesque/piece.toml).
+### Colores de las manos
 
-La tipografía y colores del título y las tarjetas, el teclado y los tiempos todavía no se configuran. El texto de la narración va en `narration.toml`.
+`hands.left` y `hands.right` definen el color de las notas, las teclas encendidas, los destellos y las partículas de cada mano (las teclas negras salen un poco más oscuras y las partículas, más claras). Para ajustar cada uno por separado se usan las claves de color de MIDIVisualizer: sin sufijo son la mano derecha y con `-1` la izquierda.
 
-## Créditos
+### Opciones de MIDIVisualizer
 
-En el modo `tiles` el video empieza con una portada de 3.5 s (título, compositor y `Piano: <nombre>`) que se desvanece antes de que caigan las primeras notas. El audio se atrasa lo necesario, así que sigue sincronizado. Mientras suena la pieza queda un crédito pequeño en una esquina superior, fuera de las teclas que toca; si la pieza ocupa casi todo el teclado y no cabe, se omite con un aviso. Al final vuelve el título con el nombre. En modo `score` no hay portada: el nombre va junto al compositor.
-
-Para otra persona en una pieza, o para no poner nombre:
+Cualquier opción de [MIDIVisualizer 7.3](https://github.com/kosua20/MIDIVisualizer) se escribe en `[style.visualizer]` con su mismo nombre y se pasa tal cual:
 
 ```toml
-[channel]
-pianist = "Otro Nombre"   # "" = sin crédito
+[style.visualizer]
+show-particles = false
+particles-count = 60
+time-scale = 0.4                      # notas más lentas
+show-score = true                     # líneas de compás
+color-major = [1.0, 0.8, 0.2]         # teclas blancas de la mano derecha
 ```
+
+- Valores: `true`/`false`, número, texto de una línea o lista de números.
+- **Una clave mal escrita no da error:** MIDIVisualizer la ignora. La lista completa sale con:
+
+  ```bash
+  docker compose run --rm --entrypoint tini pipeline -- xvfb-run -a MIDIVisualizer --help
+  ```
+
+- Las opciones que apuntan a archivos (`notes-major-img-path` y similares) necesitan la ruta dentro del contenedor, sin espacios.
+- El programa controla y **rechaza** las que romperían la sincronía, la disposición o la exportación: `preroll`, `postroll`, `bg-img-path`, `show-bg-img`, `scroll-speed`, `scroll-reverse`, `scroll-horizontal`, `loop`, `sets-*`, `colors-per-set`, `filter-*`, `size`, `framerate`, `export`, `format` y las de ventana.
+- `keyboard-size`, `time-scale`, `min-key` y `max-key` sí se pueden cambiar; el programa las usa para calcular cuánto tardan en caer las notas y dónde cabe el texto.
+
+### Opciones que trae el canal
+
+`config/pipeline.toml` fija el aspecto por defecto: teclado de 88 teclas en marfil apagado, 20 % del alto, partículas, destellos y brillo; sin pedal, onda ni líneas de compás.
+
+## Texto en pantalla
+
+- **Portada** (los primeros 3.5 s): título, compositor y `Piano: <nombre>`. Desaparece antes de que las primeras notas entren en pantalla.
+- **Crédito:** `Piano: <nombre>` pequeño en una esquina superior, fuera de las teclas que toca la pieza. Si no cabe en ninguna, se omite con un aviso.
+- **Narración:** ver abajo.
 
 ## Narración
 
-Si la carpeta de la pieza tiene `narration.toml`, el modo `tiles` muestra tarjetas a los lados con texto en español y el inglés debajo. Sin el archivo no hay narración; en modo `score` se ignora.
+Si la carpeta de la pieza tiene `narration.toml`, se muestran tarjetas con texto en español y el inglés debajo.
 
 ```toml
 [[card]]
@@ -154,31 +123,33 @@ es = "Texto en español."
 en = "English text."
 ```
 
-Reglas que revisa `validate`: textos no vacíos, máximo 15 caracteres por segundo (sin contar 0.6 s de aparición y salida) y una sola tarjeta a la vez. Al renderizar, la tarjeta se coloca fuera de las teclas que toca la pieza; si ese lado no tiene espacio, el render falla y hay que usar el otro.
+`validate` revisa: textos no vacíos, máximo 15 caracteres por segundo (sin contar 0.6 s de aparición y salida), una sola tarjeta a la vez y sin claves desconocidas. Al renderizar, la tarjeta se coloca arriba del teclado y fuera de las teclas que toca la pieza. El render falla si ese lado no tiene espacio, si una palabra no cabe a lo ancho o si el texto queda demasiado alto. El tamaño del texto se estima, así que conviene revisar las tarjetas con `preview`.
 
 El guion del Arabesque está en [guion-arabesque.md](guion-arabesque.md).
 
-## Lo que falta
-
-Se agregarán aquí, conforme existan, la carpeta de entrada local o de Drive, y la cuenta de YouTube. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
-
 ## Comandos
 
-```bash
-piano-video validate pieces/arabesque          # revisa la configuración
-piano-video validate pieces/arabesque --files  # además exige que existan los archivos
-piano-video show pieces/arabesque              # configuración final combinada
-piano-video render pieces/arabesque            # genera output/arabesque/arabesque.mp4
-piano-video preview pieces/arabesque --at 20   # un solo cuadro: output/arabesque/preview.png
-piano-video render pieces/arabesque --mode tiles --output output/prueba
+```text
+piano-video [--config ARCHIVO] <comando> PIEZA [opciones]
 ```
 
-`--mode`, `--audio` y `--audio-offset` sobrescriben la configuración solo para esa corrida:
+| Comando | Qué hace |
+| --- | --- |
+| `validate [--files]` | Revisa la configuración y la narración; con `--files` exige la grabación |
+| `show` | Imprime la configuración final en JSON |
+| `preview --at SEGUNDOS` | Guarda `preview.png`: las notas y el texto como se ven en ese segundo del video |
+| `render` | Genera `<pieza>.mp4` |
+
+`render` y `preview` aceptan `--output CARPETA`, `--audio synth|ARCHIVO` y `--audio-offset SEGUNDOS`:
 
 ```bash
-piano-video render pieces/arabesque --audio synth                 # sintetiza el MIDI
-piano-video render pieces/arabesque --audio pieces/arabesque/otra.wav
-piano-video render pieces/arabesque --audio-offset -1.95          # desfase manual
+docker compose run --rm pipeline render pieces/arabesque --audio synth
+docker compose run --rm pipeline render pieces/arabesque --audio pieces/arabesque/otra.wav
+docker compose run --rm pipeline render pieces/arabesque --audio-offset -1.95
 ```
 
-La ruta de `--audio` es relativa a la carpeta actual. Con Docker, el archivo tiene que estar en una carpeta montada (por ejemplo `pieces/`).
+La ruta de `--audio` es relativa a la carpeta actual y, con Docker, tiene que estar en una carpeta montada (por ejemplo `pieces/`). Al nombrar otro archivo se ignoran el `audio.offset` y el `audio.scale` de la pieza, que eran de la otra grabación.
+
+## Lo que falta
+
+Se agregarán aquí, conforme existan, la carpeta de entrada local o de Drive y la cuenta de YouTube. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
