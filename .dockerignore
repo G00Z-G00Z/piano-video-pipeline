@@ -11,3 +11,7 @@ odd
 **/*.flac
 **/*.m4a
 **/*.mp4
+.claude
+.specify
+specs
+etl

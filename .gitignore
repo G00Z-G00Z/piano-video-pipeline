@@ -24,3 +24,6 @@ output/*
 *.m4a
 *.mp4
 *.sf2
+
+# Claude Code local settings (the speckit skills in .claude/skills are committed)
+.claude/settings.local.json
