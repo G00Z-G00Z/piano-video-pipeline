@@ -11,6 +11,10 @@ wheels/
 
 # Secretos y archivos locales
 .env
+secrets/*
+!secrets/.gitkeep
+client_secret*.json
+*token*.json
 .pytest_cache/
 output/*
 !output/.gitkeep

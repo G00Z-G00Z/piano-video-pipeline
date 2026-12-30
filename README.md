@@ -14,7 +14,8 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 | --- | --- |
 | Configuración y validación (`piano-video`) | Funciona |
 | Render del video en Docker | Funciona (prueba de concepto) |
-| Subida a YouTube y descarga desde Drive | Pendiente |
+| [Subida a YouTube](docs/youtube.md) | Implementada; falta la primera subida real |
+| Descarga desde Drive | Pendiente |
 | Automatización con n8n (fase 2) | Pendiente |
 
 ## Cómo correrlo
@@ -33,6 +34,13 @@ docker compose run --rm pipeline render pieces/<pieza>             # output/<pie
 ```
 
 Una pieza es una carpeta con tu MIDI, tu audio y un `piece.toml` corto ([agregar tu canción](docs/uso.md#agregar-tu-canción)). Las canciones pueden vivir [fuera del repo](docs/uso.md#canciones-en-otra-carpeta) con `PIECES_DIR` en `.env`.
+
+Cuando el video te guste, [súbelo a tu canal](docs/youtube.md) (queda privado; antes hay que crear las credenciales de Google):
+
+```bash
+docker compose run --rm --service-ports youtube auth               # una vez
+docker compose run --rm youtube upload pieces/<pieza>
+```
 
 ## Pruebas
 

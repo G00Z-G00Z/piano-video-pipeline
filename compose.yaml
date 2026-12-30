@@ -1,5 +1,6 @@
 services:
   pipeline:
+    image: piano-video-pipeline
     build:
       context: .
       target: runtime
@@ -19,6 +20,36 @@ services:
       - type: bind
         source: ${OUTPUT_DIR:-./output}
         target: /app/output
+        bind:
+          create_host_path: false
+
+  # Upload to YouTube (docs/youtube.md). Same image; only this service sees the credentials.
+  youtube:
+    profiles: [youtube]
+    image: piano-video-pipeline
+    build:
+      context: .
+      target: runtime
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ports:
+      - "127.0.0.1:8085:8085"  # `auth` only, with --service-ports
+    volumes:
+      - ./assets:/app/assets:ro
+      - ./config:/app/config:ro
+      - type: bind
+        source: ${PIECES_DIR:-./pieces}
+        target: /app/pieces
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${OUTPUT_DIR:-./output}
+        target: /app/output
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SECRETS_DIR:-./secrets}
+        target: /app/secrets
         bind:
           create_host_path: false
 

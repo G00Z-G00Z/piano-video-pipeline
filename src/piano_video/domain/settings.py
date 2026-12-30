@@ -11,6 +11,7 @@ from pathlib import Path
 
 from piano_video.domain.errors import ConfigError
 from piano_video.domain.narration import Card
+from piano_video.domain.publishing import PublishSettings, parse_publish
 from piano_video.domain.visualizer import check_option
 
 __all__ = [
@@ -19,7 +20,6 @@ __all__ = [
 
 MAX_PIANIST = 60
 AUDIO_SOURCES = ("synth", "file")
-PRIVACY = ("private", "unlisted", "public")
 # when the notes of each hand get their own color (see application.render)
 HAND_SPLITS = ("auto", "pitch", "off")
 
@@ -93,6 +93,7 @@ class Piece:
     audio: AudioSettings
     style: Style
     cards: tuple[Card, ...] = ()
+    publish: PublishSettings = PublishSettings()
 
 
 _TEXT_KEYS = ("font", "color", "accent", "title_size", "composer_size", "credit_size")
@@ -107,7 +108,9 @@ _SCHEMA = {
     "style.text": _TEXT_KEYS,
     "style.card": _CARD_KEYS,
     "text": ("language", "subtitles"),
-    "publish": ("privacy",),
+    "publish": (
+        "privacy", "title", "description", "tags", "category", "made_for_kids", "notify_subscribers", "thumbnail",
+    ),
 }
 
 
@@ -253,8 +256,6 @@ def parse_piece(settings: Mapping, directory: Path, cards: tuple[Card, ...] = ()
         raise ConfigError(
             f'channel.pianist debe ser un texto de una línea, de hasta {MAX_PIANIST} caracteres ("" = sin crédito)'
         )
-    if _table(settings, "publish").get("privacy", "private") not in PRIVACY:
-        raise ConfigError(f"publish.privacy debe ser uno de {PRIVACY}")
     info = {k: _text(_required(settings, "piece", k), f"piece.{k}") for k in ("title", "composer", "midi")}
     score = _table(settings, "piece").get("score")
     return Piece(
@@ -268,4 +269,5 @@ def parse_piece(settings: Mapping, directory: Path, cards: tuple[Card, ...] = ()
         audio=_audio(settings),
         style=_style(settings),
         cards=cards,
+        publish=parse_publish(_table(settings, "publish"), _table(settings, "text").get("language")),
     )

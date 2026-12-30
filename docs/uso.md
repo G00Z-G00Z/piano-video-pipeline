@@ -121,6 +121,10 @@ show-particles = false
 
 `docker compose run --rm pipeline show pieces/<pieza>` imprime la configuración final. Todas las opciones están en [Configuración](configuracion.md).
 
+## Subir a YouTube
+
+Con el video ya revisado: `docker compose run --rm youtube upload pieces/<pieza>`. La configuración de Google se hace una sola vez y está en [Subir a YouTube](youtube.md).
+
 ## Recursos que consume
 
 Medido a mano en un Intel i7-9750H (6 núcleos, 12 hilos) con 16 GB de RAM, sin GPU (dibujo por software). Arabesque, 66.75 s a 1080p60 con grabación:

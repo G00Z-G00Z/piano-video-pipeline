@@ -15,14 +15,16 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `timeline` | Tiempo de caída, `preroll`, retraso del audio y duración |
 | `alignment` | Dónde cae el MIDI dentro de una grabación |
 | `overlay` | Posición de portada, crédito y tarjetas, fuera de las teclas que se tocan |
-| `errors` | `ConfigError` |
+| `publishing` | Título, descripción y etiquetas para YouTube, y sus límites |
+| `errors` | `ConfigError`, `PublishError` |
 
 ## `application`
 
 | Módulo | Responsabilidad |
 | --- | --- |
 | `render` | `RenderPiece`: el caso de uso, para el video completo y para `preview` |
-| `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor` |
+| `publish` | `PublishVideo`: subir un video una sola vez y anotarlo |
+| `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor`, `Uploader`, `UploadLog` |
 
 ## `adapters`
 
@@ -35,6 +37,8 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `ffmpeg` | Decodificar, colocar el audio, medir el pico, componer video o cuadro |
 | `midivisualizer` | Generar su configuración y ejecutarlo sin pantalla |
 | `ass` | Escribir el archivo de subtítulos, escapando el texto del usuario |
+| `youtube` | Autorizar y subir con las librerías de Google |
+| `upload_log` | `output/<pieza>/youtube.json` |
 | `process` | Ejecutar programas y reportar su error |
 
 `cli.py` lee los argumentos y une los adaptadores con el caso de uso.
@@ -53,5 +57,7 @@ En [`tests/`](../../tests/); se corren con `docker compose run --rm --build test
 | `test_application.py` | El caso de uso con puertos falsos |
 | `test_adapters.py` | MIDI de ida y vuelta, errores de herramientas, ganancia |
 | `test_cli.py` | Comandos y archivos faltantes |
+| `test_publishing.py` | Plantillas, límites, subida única y `--dry-run` |
+| `test_youtube.py` | El adaptador con respuestas HTTP simuladas |
 
 Las pruebas no ejecutan MIDIVisualizer, ffmpeg ni Parangonar. El CI hace además un render mínimo real.

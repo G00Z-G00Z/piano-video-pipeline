@@ -31,9 +31,9 @@ flowchart TD
 
 ```text
 src/piano_video/
-  domain/        settings, narration, notes, hands, timeline, alignment, overlay, errors
-  application/   render, ports
-  adapters/      toml_config, midi, score, ffmpeg, fluidsynth, midivisualizer, ass, process
+  domain/        settings, narration, notes, hands, timeline, alignment, overlay, publishing, errors
+  application/   render, publish, ports
+  adapters/      toml_config, midi, score, ffmpeg, fluidsynth, midivisualizer, ass, process, youtube, upload_log
   cli.py
 config/          valores por defecto del canal
 assets/          fondo por defecto

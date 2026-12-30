@@ -1,4 +1,4 @@
-"""What the render use case needs from the outside world."""
+"""What the use cases need from the outside world."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from typing import Protocol
 
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.overlay import Overlay
+from piano_video.domain.publishing import VideoMetadata
 from piano_video.domain.settings import Style, VideoFormat
 
 
@@ -42,6 +43,23 @@ class Compositor(Protocol):
         frame_count: int, output: Path,
     ) -> None: ...
     def still(self, frames: Path, *, subtitles: Path, at: float, output: Path) -> None: ...
+
+
+@dataclass(frozen=True)
+class Uploaded:
+    video_id: str
+    privacy: str  # what YouTube says it applied
+
+
+class Uploader(Protocol):
+    def upload(self, video: Path, metadata: VideoMetadata) -> Uploaded: ...
+    def set_thumbnail(self, video_id: str, image: Path) -> None: ...
+
+
+class UploadLog(Protocol):
+    def entries(self) -> list[dict]: ...
+    def append(self, entry: dict) -> None: ...
+    def digest(self, video: Path) -> str: ...
 
 
 @dataclass(frozen=True)

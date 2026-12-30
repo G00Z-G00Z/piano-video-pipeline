@@ -13,5 +13,5 @@ Límites conocidos del código actual.
 | Velocidad | El dibujo es por CPU (`llvmpipe`) |
 | Versiones | La imagen fija MIDIVisualizer y `uv.lock`, pero no los paquetes de Debian |
 | `preview` | Los efectos solo acumulan los 3 s anteriores al cuadro |
-| Claves sin uso | `text.language`, `text.subtitles` y `publish.privacy` se aceptan y no hacen nada |
+| Claves sin uso | `text.subtitles` se acepta y no hace nada |
 | Nombre por defecto | `config/pipeline.toml` trae el nombre del pianista; quien reutilice el repo debe cambiarlo |

@@ -16,7 +16,7 @@ Este es el diseño. Hoy existen la validación de la configuración y el render 
 | 8. Revisar | `.mp4` | Aprobación o cambios | Yo, en el archivo generado | Por correo |
 | 9. Publicar | Video aprobado | Video en YouTube | Comando del repo | n8n |
 
-Los pasos 4 a 7 corren en el [contenedor](docker.md). La miniatura y la subida todavía no existen.
+Los pasos 4 a 7 corren en el [contenedor](docker.md). El paso 9 es [`upload`](youtube.md); la miniatura se hace a mano.
 
 ## Principio de diseño
 

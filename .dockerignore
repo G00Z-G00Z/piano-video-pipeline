@@ -1,6 +1,9 @@
 .git
 .venv
 .env
+secrets
+**/client_secret*.json
+**/*token*.json
 output
 odd
 **/__pycache__

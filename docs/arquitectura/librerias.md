@@ -10,6 +10,7 @@
 | `numpy` | Alineación de audio |
 | `partitura` | Cargar la partitura y la interpretación |
 | `parangonar` | Emparejar las dos |
+| `google-api-python-client`, `google-auth-oauthlib` | Subir a YouTube y autorizar (solo `upload` y `auth`) |
 | `tqdm` | Solo porque `parangonar` la importa sin declararla |
 
 Desarrollo: `pytest`. Construcción: `uv_build`.

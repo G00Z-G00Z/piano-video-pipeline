@@ -5,6 +5,7 @@ from pathlib import Path
 
 from piano_video.domain.errors import ConfigError
 from piano_video.domain.narration import parse_cards
+from piano_video.domain.publishing import MAX_THUMBNAIL
 from piano_video.domain.settings import Piece, parse_piece
 
 
@@ -19,11 +20,12 @@ def _read(path: Path) -> dict:
 
 
 def _layer(path: Path) -> dict:
-    """A settings file, with its background path made relative to that file."""
+    """A settings file, with its image paths made relative to that file."""
     layer = _read(path)
-    style = layer.get("style")
-    if isinstance(style, dict) and isinstance(style.get("background"), str) and style["background"].strip():
-        style["background"] = str(path.parent.resolve() / style["background"])
+    for section, key in (("style", "background"), ("publish", "thumbnail")):
+        table = layer.get(section)
+        if isinstance(table, dict) and isinstance(table.get(key), str) and table[key].strip():
+            table[key] = str(path.parent.resolve() / table[key])
     return layer
 
 
@@ -60,11 +62,16 @@ def load_piece(piece_dir: Path, defaults: Path, overrides: dict | None = None) -
         except ConfigError as error:
             raise ConfigError(f"{narration}: {error}") from None
     piece = parse_piece(settings, piece_dir, cards)
-    # both files are part of the repository, so a wrong name is a configuration error
+    # these files are part of the repository, so a wrong name is a configuration error
     if not piece.style.background.is_file():
         raise ConfigError(f"style.background: no existe {piece.style.background}")
     if piece.score and not piece.score.is_file():
         raise ConfigError(f"piece.score: no existe {piece.score}")
+    if thumbnail := piece.publish.thumbnail:
+        if not thumbnail.is_file():
+            raise ConfigError(f"publish.thumbnail: no existe {thumbnail}")
+        if thumbnail.stat().st_size > MAX_THUMBNAIL:
+            raise ConfigError(f"publish.thumbnail pasa de 2 MB: {thumbnail}")
     return piece
 
 

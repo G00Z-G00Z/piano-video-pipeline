@@ -69,4 +69,4 @@ Lo más importante es generar el video y subirlo. Automatizar viene después.
 ## Riesgos
 
 - Si la grabación se aleja mucho de la partitura, el emparejamiento de manos no está probado.
-- YouTube bloquea como privados los videos subidos por API desde proyectos sin auditar, y eso afecta al paso 1.3. Ver [n8n y Drive](n8n-drive.md#youtube).
+- La subida por API (paso 1.3) no se ha probado todavía con el canal real. Ver [Subir a YouTube](youtube.md#límites-de-google).

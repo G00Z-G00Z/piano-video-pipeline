@@ -59,5 +59,17 @@ soundfont = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 language = "es"
 subtitles = "en"
 
-[publish]
-privacy = "private"
+[publish]          # subida a YouTube (ver docs/youtube.md)
+privacy = "private"  # "private", "unlisted" o "public"
+# En estos textos se puede usar {title}, {composer} y {pianist}.
+title = "{title} — {composer}"
+description = """
+{title}, de {composer}.
+Interpretación al piano de {pianist}.
+
+#piano #músicaclásica"""
+tags = ["piano", "música clásica", "classical piano", "{composer}", "{title}"]
+category = "10"  # Música
+made_for_kids = false
+notify_subscribers = true
+# thumbnail = "miniatura.jpg"  # jpg o png de hasta 2 MB, relativa a este archivo

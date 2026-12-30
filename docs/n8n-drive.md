@@ -29,7 +29,7 @@ Si la app OAuth es externa y está en modo *Testing*, el refresh token [caduca a
 
 ### YouTube
 
-Los videos subidos con `videos.insert` desde proyectos de API sin auditar quedan [restringidos a privado](https://developers.google.com/youtube/v3/docs/videos/insert), y [según la ayuda de YouTube](https://support.google.com/youtube/answer/7300965) no se pueden cambiar a públicos a mano: hay que volver a subirlos. Para publicar automáticamente hay que pasar antes la [auditoría de cumplimiento](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits). Mientras tanto, la alternativa es subir el video aprobado desde YouTube Studio.
+Desde el 2 de noviembre de 2026, los videos subidos con `videos.insert` desde proyectos de API sin auditar [ya no quedan restringidos a privado](https://developers.google.com/youtube/v3/revision_history). En la fase 1 se sube con [`piano-video upload`](youtube.md).
 
 ### Instagram (fase posterior)
 

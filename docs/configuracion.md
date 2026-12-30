@@ -22,7 +22,9 @@ Las tablas se combinan clave por clave; gana la capa de abajo. Una sección o cl
 | `audio.file` | Audio para `file`, relativo a la carpeta de la pieza | mp3, wav o lo que lea ffmpeg |
 | `audio.offset` | Opcional: segundo del audio donde cae el segundo 0 del MIDI; si está, no se estima | número (puede ser negativo) |
 | `audio.scale` | Opcional, solo junto a `offset`: segundos de audio por segundo de MIDI | número positivo |
-| `text.language`, `text.subtitles`, `publish.privacy` | Reservadas: todavía no hacen nada | |
+| `text.language` | Idioma del título y la descripción en YouTube | código como `es` |
+| `text.subtitles` | Reservada: todavía no hace nada | |
+| `publish.*` | Lo que se manda a YouTube ([Subir a YouTube](youtube.md#configurar-título-descripción-y-miniatura)) | |
 
 ## Datos de la pieza
 
@@ -163,6 +165,8 @@ piano-video [--config ARCHIVO] <comando> PIEZA [opciones]
 | `show` | Imprime la configuración final en JSON |
 | `preview --at SEGUNDOS` | Guarda `preview.png`: las notas y el texto como se ven en ese segundo del video |
 | `render` | Genera `<pieza>.mp4` |
+| `upload [--dry-run]` | Sube el video a YouTube ([opciones](youtube.md#4-subir)) |
+| `auth` | Autoriza tu canal; no lleva PIEZA ([Subir a YouTube](youtube.md)) |
 
 `render` y `preview` aceptan `--output CARPETA`, `--audio synth|ARCHIVO` y `--audio-offset SEGUNDOS`:
 
@@ -178,4 +182,4 @@ La ruta de `--audio` es relativa a la carpeta actual y, con Docker, tiene que es
 
 ## Lo que falta
 
-La carpeta de piezas local se elige con `PIECES_DIR` en `.env` ([Cómo usarlo](uso.md#canciones-en-otra-carpeta)). Se agregarán aquí, conforme existan, la descarga desde Drive y la cuenta de YouTube. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
+La carpeta de piezas local se elige con `PIECES_DIR` en `.env` ([Cómo usarlo](uso.md#canciones-en-otra-carpeta)). La cuenta de YouTube se configura como explica [Subir a YouTube](youtube.md). Aquí se agregará la descarga desde Drive cuando exista. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
