@@ -20,7 +20,7 @@ Necesitas configurar una vez un proyecto de Google Cloud (gratis) y dar permiso 
 ## 2. Autorizar tu canal (una vez)
 
 ```bash
-docker compose build
+docker compose build youtube
 docker compose run --rm --service-ports youtube auth
 ```
 

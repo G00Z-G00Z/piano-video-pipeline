@@ -6,7 +6,8 @@ El [`Dockerfile`](../Dockerfile) tiene varias etapas:
 
 1. `midivisualizer`: compila MIDIVisualizer 7.3 en el commit `1c942137679bc1846fd278d1e57ff91c71e94b72` (solo exportación PNG).
 2. `runtime`: Python con las dependencias de `uv.lock`, ese binario, ffmpeg con libass, FluidSynth y un soundfont libre (`fluid-soundfont-gm`), las fuentes EB Garamond y DejaVu, y Xvfb con Mesa para dibujar sin GPU ni pantalla.
-3. `test`: lo anterior más pytest.
+3. `gpu` (opcional): `runtime` más VirtualGL 3.1.5 (descarga con checksum) y las librerías EGL. Solo se construye con [`compose.gpu-nvidia.yaml` o `compose.gpu-intel.yaml`](uso.md#dibujar-con-gpu-opcional).
+4. `test`: `runtime` más pytest.
 
 ```bash
 docker compose build
@@ -26,7 +27,9 @@ El contenedor arranca con `tini`: sin él, el servidor X virtual (`xvfb-run`) se
 
 ## Recursos
 
-MIDIVisualizer escribe cada cuadro como PNG dentro del contenedor antes de que ffmpeg arme el video, así que un render necesita espacio temporal en el disco de Docker. El log dice cuánto usó (ver las [cifras del Arabesque](pipeline.md#resultado-con-el-arabesque)). El dibujo usa la CPU.
+MIDIVisualizer escribe cada cuadro como PNG dentro del contenedor antes de que ffmpeg arme el video, así que un render necesita espacio temporal en el disco de Docker. El log dice cuánto usó (ver las [cifras del Arabesque](pipeline.md#resultado-con-el-arabesque)). El dibujo usa la CPU, salvo que actives la [GPU](uso.md#dibujar-con-gpu-opcional). El CI no usa GPU.
+
+Con GPU, el adaptador ejecuta MIDIVisualizer con `vglrun -d <dispositivo>` (variable `PIANO_VIDEO_VGL_DEVICE`, que definen los archivos `compose.gpu-*.yaml`), quita `LIBGL_ALWAYS_SOFTWARE` y `GALLIUM_DRIVER`, y antes comprueba con `glxinfo` que el renderizador no sea por software.
 
 ## Llevarlo a la nube
 

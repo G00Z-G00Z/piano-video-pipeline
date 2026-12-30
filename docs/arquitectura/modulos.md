@@ -36,6 +36,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `fluidsynth` | Sintetizar |
 | `ffmpeg` | Decodificar, colocar el audio, medir el pico, componer video o cuadro |
 | `midivisualizer` | Generar su configuración y ejecutarlo sin pantalla |
+| `virtualgl` | GPU opcional: `vglrun`, entorno y comprobación del renderizador |
 | `ass` | Escribir el archivo de subtítulos, escapando el texto del usuario |
 | `youtube` | Autorizar y subir con las librerías de Google |
 | `upload_log` | `output/<pieza>/youtube.json` |
@@ -54,6 +55,7 @@ En [`tests/`](../../tests/); se corren con `docker compose run --rm --build test
 | `test_config.py` | Capas y errores de configuración |
 | `test_ass.py` | Texto, escapes y tiempos del archivo ASS |
 | `test_midivisualizer.py` | Archivo de configuración generado |
+| `test_virtualgl.py` | GPU opcional: comando, entorno y renderizador |
 | `test_application.py` | El caso de uso con puertos falsos |
 | `test_adapters.py` | MIDI de ida y vuelta, errores de herramientas, ganancia |
 | `test_cli.py` | Comandos y archivos faltantes |

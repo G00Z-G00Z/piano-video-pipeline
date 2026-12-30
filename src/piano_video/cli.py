@@ -54,7 +54,9 @@ class _Compositor:
 
 
 def _tools() -> Tools:
-    return Tools(_Midi(), _Audio(), _Matcher(), MidiVisualizer(), _Text(), _Compositor())
+    # set by the compose.gpu-*.yaml files; unset or empty draws by software
+    visualizer = MidiVisualizer(vgl_device=os.environ.get("PIANO_VIDEO_VGL_DEVICE") or None)
+    return Tools(_Midi(), _Audio(), _Matcher(), visualizer, _Text(), _Compositor())
 
 
 def _parser() -> argparse.ArgumentParser:
