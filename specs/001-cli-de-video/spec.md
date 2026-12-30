@@ -62,7 +62,7 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 
 - **FR-010**: `render` DEBE poder imprimir su resultado en JSON (ruta, duración, título, compositor, pianista, avisos) para que otro programa lo use.
 - **FR-011**: El pipeline NO DEBE tener ajustes de publicación: se quitan `[publish]` y `[text]` de la configuración, y `DRIVE_INPUT_FOLDER_ID` y `REVIEW_EMAIL` de `.env.example`. Hoy se aceptan y no hacen nada.
-- **FR-012**: El código de subida a YouTube ([PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1)) NO DEBE entrar a este repo; se mueve al [ETL](../../etl/README.md).
+- **FR-012**: El código de subida a YouTube ([PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1)) NO DEBE entrar a este repo; vive en [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts).
 
 ## Entidades
 

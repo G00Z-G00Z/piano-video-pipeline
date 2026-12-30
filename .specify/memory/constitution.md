@@ -1,12 +1,12 @@
 # Constitución de piano-video-pipeline
 
-Reglas que todo spec, plan y cambio de este repo tiene que cumplir. Las propias del ETL están en [`etl/.specify/memory/constitution.md`](../../etl/.specify/memory/constitution.md).
+Reglas que todo spec, plan y cambio de este repo tiene que cumplir. Las propias de Drive y YouTube están en la [constitución de piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts/blob/main/.specify/memory/constitution.md).
 
 ## Principios
 
 ### I. El repo solo genera videos
 
-Entra la carpeta de una pieza y sale un MP4 (o un cuadro, o una validación). El pipeline no sabe nada de Drive, YouTube, correo ni n8n, y no guarda credenciales de terceros. Lo demás vive en el ETL.
+Entra la carpeta de una pieza y sale un MP4 (o un cuadro, o una validación). El pipeline no sabe nada de Drive, YouTube, correo ni n8n, y no guarda credenciales de terceros. Lo demás vive en [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts).
 
 ### II. Un núcleo, dos entradas
 

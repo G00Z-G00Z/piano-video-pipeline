@@ -2,7 +2,7 @@
 
 [← Documentación](README.md)
 
-Esto viene **después** de las dos [fases](plan.md#fases). La descarga desde Drive y la subida a YouTube ya no son parte de este repo: están especificadas en el [ETL](../etl/README.md), y n8n usará ese ETL o el [futuro servicio de render](../specs/003-servicio-de-render/spec.md). Este diseño se moverá con el ETL.
+Esto viene **después** de las dos [fases](plan.md#fases). La descarga desde Drive y la subida a YouTube ya no son parte de este repo: viven en [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts), y n8n usará esos scripts o el [futuro servicio de render](../specs/003-servicio-de-render/spec.md).
 
 **Estado: diseño. Los workflows todavía no existen.** Cuando existan, su exportación en JSON se guardará en este repo, sin credenciales ni identificadores.
 
@@ -19,7 +19,7 @@ Una carpeta `Para publicar` dentro de mis grabaciones. Separarla evita procesar 
 
 ## Secretos
 
-Con n8n, las credenciales de Google viven en n8n. Sin n8n, son archivos locales del ETL que git ignora.
+Con n8n, las credenciales de Google viven en n8n. Sin n8n, son archivos locales de piano-video-scripts que git ignora.
 
 ## Cosas a cuidar
 
@@ -29,7 +29,7 @@ Si la app OAuth es externa y está en modo *Testing*, el refresh token [caduca a
 
 ### YouTube
 
-Se revisa antes de subir. Los límites de la API están en el [plan del ETL](../etl/specs/001-drive-a-youtube/plan.md#google).
+Se revisa antes de subir. Los límites de la API están en el [plan de piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts/blob/main/specs/001-drive-a-youtube/plan.md#google).
 
 ### Instagram (fase posterior)
 

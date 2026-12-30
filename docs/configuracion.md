@@ -178,4 +178,4 @@ La ruta de `--audio` es relativa a la carpeta actual y, con Docker, tiene que es
 
 ## Lo que falta
 
-La carpeta de piezas local se elige con `PIECES_DIR` en `.env` ([Cómo usarlo](uso.md#canciones-en-otra-carpeta)). La descarga desde Drive y la cuenta de YouTube son del [ETL](../etl/README.md), no de este repo.
+La carpeta de piezas local se elige con `PIECES_DIR` en `.env` ([Cómo usarlo](uso.md#canciones-en-otra-carpeta)). La descarga desde Drive y la cuenta de YouTube son de [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts), no de este repo.

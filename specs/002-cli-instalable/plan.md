@@ -15,7 +15,7 @@ launcher/       # proyecto aparte y mínimo: el comando del equipo
 src/piano_video/cli.py   # --version
 ```
 
-Uso desde otro proyecto (el ETL):
+Uso desde otro proyecto (piano-video-scripts):
 
 ```dockerfile
 FROM piano-video-pipeline

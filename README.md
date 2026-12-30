@@ -15,7 +15,7 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 | Configuración y validación (`piano-video`) | Funciona |
 | Render del video en Docker | Funciona (prueba de concepto) |
 | CLI instalable (fase 1) | Especificada, sin código |
-| Drive y YouTube (fase 2, otro repo) | Especificado; la subida está en [`etl/`](etl/README.md) |
+| Drive y YouTube (fase 2, [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts)) | Subida con confirmación; lo demás especificado |
 
 ## Cómo correrlo
 
@@ -43,7 +43,7 @@ docker compose run --rm --build test
 ## El plan
 
 1. **Fase 1, este repo:** solo generar videos, con una CLI instalable.
-2. **Fase 2, [otro repo](etl/README.md):** bajar las grabaciones de Drive, generar el video y, al aprobarlo, subirlo a YouTube. Después, n8n.
+2. **Fase 2, [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts):** bajar las grabaciones de Drive, generar el video y, al aprobarlo, subirlo a YouTube. Después, n8n.
 
 El detalle está en [el plan](docs/plan.md) y en los [specs](specs/README.md).
 
@@ -54,7 +54,7 @@ Empieza en [docs/](docs/README.md):
 - [Cómo usarlo](docs/uso.md)
 - [Plan y fases](docs/plan.md)
 - [Specs (Spec Kit)](specs/README.md)
-- [ETL de Drive a YouTube](etl/README.md)
+- [De Drive a YouTube (piano-video-scripts)](https://github.com/G00Z-G00Z/piano-video-scripts)
 - [Cómo funciona el pipeline](docs/pipeline.md)
 - [Arquitectura del código](docs/arquitectura/README.md)
 - [Configuración](docs/configuracion.md)

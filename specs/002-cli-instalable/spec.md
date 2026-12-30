@@ -8,7 +8,7 @@
 
 ### Historia 1: usarlo desde otro proyecto (P1)
 
-El [ETL](../../etl/README.md), que vive en otro repo, genera videos sin copiar el código ni las dependencias de este.
+[piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts), que vive en otro repo, genera videos sin copiar el código ni las dependencias de este.
 
 **Prueba independiente**: desde una carpeta fuera del repo, un comando genera el video de una pieza y devuelve su resultado en JSON.
 
@@ -35,9 +35,12 @@ Instalo `piano-video` una vez y lo uso en cualquier carpeta, sin clonar el repo 
 ## Criterios de éxito
 
 - **SC-001**: Instalarlo en un equipo con Docker son dos comandos como máximo.
-- **SC-002**: El ETL genera un video sin tener ninguna dependencia de video propia.
+- **SC-002**: piano-video-scripts genera un video sin tener ninguna dependencia de video propia.
+
+## Decidido
+
+- **S-1** (2026-12-30): "instalable" significa un comando que por dentro usa Docker, no instalar MIDIVisualizer y ffmpeg en el equipo.
 
 ## Supuestos (por confirmar)
 
-- **S-1**: "Instalable" significa un comando que por dentro usa Docker, no instalar MIDIVisualizer y ffmpeg en el equipo.
 - **S-2**: Al principio la imagen se construye en local; publicarla en el registro de GitHub (ghcr.io) se decide después.
