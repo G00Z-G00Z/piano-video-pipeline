@@ -1,0 +1,27 @@
+# Draw on an NVIDIA GPU. Opt in from .env:
+#   COMPOSE_FILE=compose.yaml:compose.gpu-nvidia.yaml
+#   NVIDIA_DRIVER_VERSION=...   (see .env.example)
+# Needs the NVIDIA Container Toolkit on the host.
+services:
+  pipeline:
+    build:
+      target: gpu
+    image: piano-video-pipeline-gpu
+    environment:
+      PIANO_VIDEO_VGL_DEVICE: egl
+      NVIDIA_DRIVER_CAPABILITIES: all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      # some container toolkit versions (1.12) do not mount this driver library
+      - type: bind
+        source: /usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.${NVIDIA_DRIVER_VERSION:?define NVIDIA_DRIVER_VERSION en .env}
+        target: /usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.${NVIDIA_DRIVER_VERSION}
+        read_only: true
+        bind:
+          create_host_path: false

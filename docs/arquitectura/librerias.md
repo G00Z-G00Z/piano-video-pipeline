@@ -20,6 +20,7 @@ Desarrollo: `pytest`. Construcción: `uv_build`.
 | --- | --- |
 | MIDIVisualizer 7.3 (compilado, commit fijo) | Fondo, teclado, notas y efectos |
 | Xvfb, Mesa y `tini` | Correr MIDIVisualizer sin pantalla ni GPU |
+| VirtualGL 3.1.5 (solo imagen `gpu`) | Dibujar con la GPU bajo Xvfb |
 | ffmpeg (con libass) | Audio, texto y video |
 | FluidSynth y `fluid-soundfont-gm` | Audio sintetizado |
 | EB Garamond y DejaVu | Fuentes del texto |
