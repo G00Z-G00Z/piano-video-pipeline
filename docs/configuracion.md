@@ -71,7 +71,7 @@ box_opacity = 0.45         # 0 transparente, 1 opaco
 
 `background` es un archivo de imagen (PNG, JPG, WebP…). Se recorta para llenar el video, así que conviene que sea 16:9. La ruta es relativa al archivo que la declara: en `piece.toml`, a la carpeta de la pieza; en `config/pipeline.toml`, a `config/`. Si no existe, es un error.
 
-El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SOURCE.md): un degradado de lapislázuli a verde azulado, propio y CC0. El repo es público: solo se suben imágenes propias, de dominio público o con licencia libre (CC0, CC-BY, CC-BY-SA), con su fuente y licencia anotadas junto al archivo. Con Docker, la imagen tiene que estar en `pieces/` o `assets/` (las carpetas montadas).
+El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SOURCE.md): un degradado de lapislázuli a verde azulado, propio y CC0. El repo es público: solo se suben imágenes propias, de dominio público o con licencia libre (CC0, CC-BY, CC-BY-SA), con su fuente y licencia anotadas junto al archivo. Con Docker, la imagen tiene que estar en la carpeta de piezas o en `assets/` (las carpetas montadas).
 
 ### Colores de las manos
 
@@ -178,4 +178,4 @@ La ruta de `--audio` es relativa a la carpeta actual y, con Docker, tiene que es
 
 ## Lo que falta
 
-Se agregarán aquí, conforme existan, la carpeta de entrada local o de Drive y la cuenta de YouTube. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).
+La carpeta de piezas local se elige con `PIECES_DIR` en `.env` ([Cómo usarlo](uso.md#canciones-en-otra-carpeta)). Se agregarán aquí, conforme existan, la descarga desde Drive y la cuenta de YouTube. Los identificadores y credenciales van fuera del repo (ver [`.env.example`](../.env.example)).

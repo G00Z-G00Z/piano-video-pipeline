@@ -19,86 +19,20 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 
 ## Cómo correrlo
 
-Solo necesitas [Docker](https://docs.docker.com/get-docker/) con Compose. No hace falta GPU ni pantalla. La primera construcción compila MIDIVisualizer y tarda varios minutos.
+Solo necesitas [Docker](https://docs.docker.com/get-docker/) con Compose. No hace falta GPU ni pantalla. La guía completa, desde el clon hasta tu video, está en **[Cómo usarlo](docs/uso.md)**.
 
 ```bash
 git clone https://github.com/G00Z-G00Z/piano-video-pipeline
 cd piano-video-pipeline
-export HOST_UID=$(id -u) HOST_GID=$(id -g)   # para que los archivos de output/ sean tuyos
+cp .env.example .env
+printf 'HOST_UID=%s\nHOST_GID=%s\n' "$(id -u)" "$(id -g)" >> .env   # para que los videos sean tuyos
 docker compose build
-docker compose run --rm pipeline validate pieces/arabesque
+docker compose run --rm pipeline validate pieces/<pieza> --files   # revisa la configuración y los archivos
+docker compose run --rm pipeline preview pieces/<pieza> --at 20    # un cuadro: output/<pieza>/preview.png
+docker compose run --rm pipeline render pieces/<pieza>             # output/<pieza>/<pieza>.mp4
 ```
 
-### Sin mi grabación
-
-Mis grabaciones no están en git, así que en un clon nuevo falta `pieces/arabesque/recording.mid` (y el `.mp3`). Tienes dos opciones:
-
-**Con tu propio MIDI** del Arabesque (para otra pieza, sigue [Tu propia pieza](#tu-propia-pieza)):
-
-```bash
-cp mi-arabesque.mid pieces/arabesque/recording.mid
-docker compose run --rm pipeline render pieces/arabesque --audio synth
-```
-
-**Sin ningún MIDI**, genera uno de demostración a partir de la partitura incluida (suena mecánico):
-
-```bash
-docker compose run --rm -T --entrypoint python pipeline -c "
-import sys, tempfile, partitura
-from partitura.score import unfold_part_maximal
-part = unfold_part_maximal(partitura.load_musicxml('pieces/arabesque/score.musicxml').parts[0])
-with tempfile.NamedTemporaryFile(suffix='.mid') as out:
-    partitura.save_score_midi(part, out.name)
-    sys.stdout.buffer.write(open(out.name, 'rb').read())
-" > pieces/arabesque/recording.mid
-docker compose run --rm pipeline render pieces/arabesque --audio synth
-```
-
-El video queda en `output/arabesque/arabesque.mp4`. El video de 67 s a 1080p60 tarda unos 6 a 7 minutos en un procesador de 12 hilos.
-
-La portada y el crédito dicen `Piano: <mi nombre>`. Para poner el tuyo, cambia `channel.pianist` en [`config/pipeline.toml`](config/pipeline.toml) (`""` quita el crédito).
-
-### Comandos
-
-```bash
-docker compose run --rm pipeline validate pieces/arabesque --files  # exige también la grabación
-docker compose run --rm pipeline show pieces/arabesque              # configuración final
-docker compose run --rm pipeline preview pieces/arabesque --at 20   # un cuadro: output/arabesque/preview.png
-docker compose run --rm pipeline render pieces/arabesque            # el video completo
-```
-
-Con la grabación completa puesta (MIDI y `recording.mp3`) se omite `--audio synth`.
-
-### Tu propia pieza
-
-1. Crea `pieces/<pieza>/piece.toml`:
-
-   ```toml
-   [piece]
-   title = "Título"
-   composer = "Compositor"
-   midi = "recording.mid"
-   score = "score.musicxml"   # opcional: decide qué mano toca cada nota
-
-   [audio]
-   source = "file"            # o "synth"
-   file = "recording.mp3"
-   ```
-
-2. Pon ahí el MIDI, el audio y, si la tienes, la partitura. Sin partitura las manos no se separan (un solo color); con `split = "pitch"` en `[style.hands]` se separan por altura, y con `"off"` nunca ([detalle](docs/configuracion.md#separación-de-manos)).
-3. Opcional: crea `pieces/<pieza>/narration.toml` con las tarjetas de texto ([formato](docs/configuracion.md#narración)).
-4. Pon tu nombre en `channel.pianist` de [`config/pipeline.toml`](config/pipeline.toml).
-5. Revisa, mira un cuadro y genera el video:
-
-   ```bash
-   docker compose run --rm pipeline validate pieces/<pieza> --files
-   docker compose run --rm pipeline preview pieces/<pieza> --at 20
-   docker compose run --rm pipeline render pieces/<pieza>
-   ```
-
-El nombre de la carpeta es el nombre de la salida: `pieces/mi-vals` genera `output/mi-vals/mi-vals.mp4`.
-
-El fondo, los colores, el texto y cualquier opción de MIDIVisualizer se cambian en TOML: ver [Configuración](docs/configuracion.md).
+Una pieza es una carpeta con tu MIDI, tu audio y un `piece.toml` corto ([agregar tu canción](docs/uso.md#agregar-tu-canción)). Las canciones pueden vivir [fuera del repo](docs/uso.md#canciones-en-otra-carpeta) con `PIECES_DIR` en `.env`.
 
 ## Pruebas
 
@@ -133,6 +67,7 @@ El detalle está en [el plan](docs/plan.md).
 
 Empieza en [docs/](docs/README.md):
 
+- [Cómo usarlo](docs/uso.md)
 - [Plan y fases](docs/plan.md)
 - [Cómo funciona el pipeline](docs/pipeline.md)
 - [Arquitectura del código](docs/arquitectura/README.md)
