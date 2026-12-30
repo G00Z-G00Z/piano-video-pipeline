@@ -20,7 +20,7 @@ El contenedor corre con tu usuario (`HOST_UID`/`HOST_GID`, 1000 por defecto) par
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose run --rm pipeline render pieces/arabesque
 ```
 
-`compose.yaml` monta `assets/`, `config/` y `pieces/` como solo lectura y `output/` para los resultados, así que puedes cambiar la configuración y los fondos sin reconstruir. El montaje de `./pieces` es obligatorio: las grabaciones no van dentro de la imagen.
+`compose.yaml` monta `assets/`, `config/` y `pieces/` como solo lectura y `output/` para los resultados (las dos últimas se cambian con `PIECES_DIR` y `OUTPUT_DIR`, ver [Cómo usarlo](uso.md#canciones-en-otra-carpeta)), así que puedes cambiar la configuración y los fondos sin reconstruir. El montaje de la carpeta de piezas es obligatorio: las grabaciones no van dentro de la imagen.
 
 El contenedor arranca con `tini`: sin él, el servidor X virtual (`xvfb-run`) se queda colgado cuando es el proceso 1.
 
