@@ -8,8 +8,19 @@ services:
     volumes:
       - ./assets:/app/assets:ro
       - ./config:/app/config:ro
-      - ./pieces:/app/pieces:ro
-      - ./output:/app/output
+      # Songs and results can live anywhere on the host: PIECES_DIR, OUTPUT_DIR (see .env.example).
+      # create_host_path: a mistyped folder is an error, not a new empty one owned by root.
+      - type: bind
+        source: ${PIECES_DIR:-./pieces}
+        target: /app/pieces
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${OUTPUT_DIR:-./output}
+        target: /app/output
+        bind:
+          create_host_path: false
 
   test:
     profiles: [test]
