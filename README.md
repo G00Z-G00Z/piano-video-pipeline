@@ -33,7 +33,7 @@ docker compose run --rm pipeline validate pieces/arabesque
 
 Mis grabaciones no están en git, así que en un clon nuevo falta `pieces/arabesque/recording.mid` (y el `.mp3`). Tienes dos opciones:
 
-**Con tu propio MIDI** del Arabesque (o de cualquier pieza, en su propia carpeta):
+**Con tu propio MIDI** del Arabesque (para otra pieza, sigue [Tu propia pieza](#tu-propia-pieza)):
 
 ```bash
 cp mi-arabesque.mid pieces/arabesque/recording.mid
@@ -54,7 +54,9 @@ with tempfile.NamedTemporaryFile(suffix='.mid') as out:
 docker compose run --rm pipeline render pieces/arabesque --audio synth
 ```
 
-El video queda en `output/arabesque/arabesque.mp4`.
+El video queda en `output/arabesque/arabesque.mp4`. El video de 67 s a 1080p60 tarda unos 6 a 7 minutos en un procesador de 12 hilos.
+
+La portada y el crédito dicen `Piano: <mi nombre>`. Para poner el tuyo, cambia `channel.pianist` en [`config/pipeline.toml`](config/pipeline.toml) (`""` quita el crédito).
 
 ### Comandos
 
@@ -84,7 +86,17 @@ Con la grabación completa puesta (MIDI y `recording.mp3`) se omite `--audio syn
    ```
 
 2. Pon ahí el MIDI, el audio y, si la tienes, la partitura.
-3. Pon tu nombre en `channel.pianist` de [`config/pipeline.toml`](config/pipeline.toml).
+3. Opcional: crea `pieces/<pieza>/narration.toml` con las tarjetas de texto ([formato](docs/configuracion.md#narración)).
+4. Pon tu nombre en `channel.pianist` de [`config/pipeline.toml`](config/pipeline.toml).
+5. Revisa, mira un cuadro y genera el video:
+
+   ```bash
+   docker compose run --rm pipeline validate pieces/<pieza> --files
+   docker compose run --rm pipeline preview pieces/<pieza> --at 20
+   docker compose run --rm pipeline render pieces/<pieza>
+   ```
+
+El nombre de la carpeta es el nombre de la salida: `pieces/mi-vals` genera `output/mi-vals/mi-vals.mp4`.
 
 El fondo, los colores, el texto y cualquier opción de MIDIVisualizer se cambian en TOML: ver [Configuración](docs/configuracion.md).
 

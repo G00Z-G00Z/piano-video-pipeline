@@ -33,6 +33,17 @@ def fall_seconds(keyboard_size: float, time_scale: float) -> float:
     return 2 * (1 - keyboard_size) / time_scale
 
 
+def intro_warning(cards: Sequence[Card], fall: float) -> str | None:
+    """A card that starts earlier than the first note takes to fall delays the whole video."""
+    start = min((card.start for card in cards), default=0.0)
+    if -start <= fall:
+        return None
+    return (
+        f"la tarjeta de {start:g} s empieza antes de que caiga la primera nota: "
+        f"la introducción se alarga {-start - fall:.1f} s"
+    )
+
+
 def _frames(seconds: float, fps: int) -> int:
     return math.ceil(round(seconds * fps, 6))
 

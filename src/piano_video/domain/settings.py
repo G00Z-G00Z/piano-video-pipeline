@@ -11,6 +11,7 @@ from pathlib import Path
 
 from piano_video.domain.errors import ConfigError
 from piano_video.domain.narration import Card
+from piano_video.domain.visualizer import check_option
 
 __all__ = [
     "AudioSettings", "CardStyle", "ConfigError", "Piece", "Style", "TextStyle", "VideoFormat", "parse_piece",
@@ -182,28 +183,19 @@ def _audio(settings: Mapping) -> AudioSettings:
 
 
 def _visualizer(table: Mapping) -> dict:
-    """Any MIDIVisualizer option, checked so it cannot break its config file."""
+    """Any MIDIVisualizer option, with the type the renderer expects."""
     for key, value in table.items():
         name = f"style.visualizer.{key}"
         if not re.fullmatch(r"[a-z][a-z0-9-]*", key):
             raise ConfigError(f"{name}: no es un nombre de opción de MIDIVisualizer")
         if key in CONTROLLED:
             raise ConfigError(f"{name}: esta opción la controla el programa y no se puede cambiar")
-        items = value if isinstance(value, list) else [value]
-        scalar = type(value) in (bool, str)
-        if scalar:
-            if isinstance(value, str) and (not value.strip() or not value.isprintable()):
-                raise ConfigError(f"{name} debe ser un texto de una línea, no vacío")
-        elif not items or not all(type(i) in (int, float) and math.isfinite(i) for i in items):
-            raise ConfigError(f"{name} debe ser true/false, un número, un texto o una lista de números")
+        check_option(key, value)
     merged = {**VISUALIZER_BASE, **table}
     if not 0 <= _number(merged["keyboard-size"], "style.visualizer.keyboard-size") <= 0.6:
         raise ConfigError("style.visualizer.keyboard-size debe estar entre 0 y 0.6")
     if not 0.05 <= _number(merged["time-scale"], "style.visualizer.time-scale") <= 10:
         raise ConfigError("style.visualizer.time-scale debe estar entre 0.05 y 10")
-    for key in ("min-key", "max-key"):
-        if type(merged[key]) is not int or not 0 <= merged[key] <= 127:
-            raise ConfigError(f"style.visualizer.{key} debe ser una nota MIDI (0 a 127)")
     if merged["max-key"] - merged["min-key"] < 12:
         raise ConfigError("style.visualizer.max-key debe estar al menos 12 notas arriba de min-key")
     return merged

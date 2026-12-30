@@ -90,7 +90,7 @@ color-major = [1.0, 0.8, 0.2]         # teclas blancas de la mano derecha
 ```
 
 - Valores: `true`/`false`, número, texto de una línea o lista de números.
-- **Una clave mal escrita no da error:** MIDIVisualizer la ignora. La lista completa sale con:
+- Una clave que MIDIVisualizer 7.3 no conoce, o un valor del tipo equivocado, es un error que nombra la clave. La lista de opciones sale con:
 
   ```bash
   docker compose run --rm --entrypoint tini pipeline -- xvfb-run -a MIDIVisualizer --help
@@ -123,7 +123,11 @@ es = "Texto en español."
 en = "English text."
 ```
 
-`validate` revisa: textos no vacíos, máximo 15 caracteres por segundo (sin contar 0.6 s de aparición y salida), una sola tarjeta a la vez y sin claves desconocidas. Al renderizar, la tarjeta se coloca arriba del teclado y fuera de las teclas que toca la pieza. El render falla si ese lado no tiene espacio, si una palabra no cabe a lo ancho o si el texto queda demasiado alto. El tamaño del texto se estima, así que conviene revisar las tarjetas con `preview`.
+`validate` revisa: textos no vacíos, máximo 15 caracteres por segundo (sin contar 0.6 s de aparición y salida), una sola tarjeta a la vez, sin claves desconocidas, que ninguna palabra se salga a lo ancho y que el texto no quede demasiado alto. La tarjeta se coloca arriba del teclado y fuera de las teclas que toca la pieza; que ese lado tenga espacio solo se puede revisar cuando el MIDI está. El tamaño del texto se estima, así que conviene revisar las tarjetas con `preview`.
+
+**Dos relojes.** `start` y `end` son segundos de la pieza (0 = primera nota); `preview --at` son segundos del video, que empieza antes con la portada. Segundo del video = segundo de la primera nota en el video + segundo de la pieza. `render` y `preview` imprimen ese valor (`primera nota en 6.700 s`): en el Arabesque, la tarjeta con `start = 8.0` sale en el segundo 14.7 del video.
+
+Una tarjeta que empieza mucho antes de la primera nota (más de lo que tarda en caer, 3.2 s con los valores del canal) alarga la introducción; el programa lo avisa.
 
 El guion del Arabesque está en [guion-arabesque.md](guion-arabesque.md).
 
@@ -135,7 +139,7 @@ piano-video [--config ARCHIVO] <comando> PIEZA [opciones]
 
 | Comando | Qué hace |
 | --- | --- |
-| `validate [--files]` | Revisa la configuración y la narración; con `--files` exige la grabación |
+| `validate [--files]` | Revisa configuración, narración, fuente y MIDI. Sin `--files`, una grabación que falta solo se avisa como no revisada; con `--files` es un error |
 | `show` | Imprime la configuración final en JSON |
 | `preview --at SEGUNDOS` | Guarda `preview.png`: las notas y el texto como se ven en ese segundo del video |
 | `render` | Genera `<pieza>.mp4` |
@@ -147,6 +151,8 @@ docker compose run --rm pipeline render pieces/arabesque --audio synth
 docker compose run --rm pipeline render pieces/arabesque --audio pieces/arabesque/otra.wav
 docker compose run --rm pipeline render pieces/arabesque --audio-offset -1.95
 ```
+
+Con Docker, la carpeta de `--output` tiene que estar montada: usa una dentro de `output/` o monta la tuya (`docker compose run --rm -v "$PWD/videos:/videos" pipeline render pieces/arabesque --output /videos`, con la carpeta creada antes). Fuera de una carpeta montada es un error, porque el archivo se perdería. Si falla por permisos, ejecuta `export HOST_UID=$(id -u) HOST_GID=$(id -g)` y revisa que la carpeta sea tuya.
 
 La ruta de `--audio` es relativa a la carpeta actual y, con Docker, tiene que estar en una carpeta montada (por ejemplo `pieces/`). Al nombrar otro archivo se ignoran el `audio.offset` y el `audio.scale` de la pieza, que eran de la otra grabación.
 
