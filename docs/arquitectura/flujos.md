@@ -10,7 +10,7 @@ flowchart TD
     N --> A{"audio.source"}
     A -->|synth| FS["FluidSynth: MIDI a WAV"]
     A -->|file| DEC["ffmpeg decodifica y se estima desfase y escala"]
-    FS --> H["manos: score.match_hands, o por altura"]
+    FS --> H["manos según style.hands.split"]
     DEC --> H
     H --> SC["notas y pedal escalados al reloj de la grabación"]
     SC --> T["timeline.plan_timeline"]
@@ -42,16 +42,19 @@ La duración cubre el audio, la última nota más 2 s y la última tarjeta.
 
 ```mermaid
 flowchart LR
-    S{"¿la pieza nombra partitura?"} -->|no| P["por altura, con aviso"]
+    O{"style.hands.split"} -->|off| U["sin separar: todo al canal 0"]
+    O -->|auto o pitch| S{"¿la pieza nombra partitura?"}
+    S -->|no| F{"¿split?"}
     S -->|sí| E{"¿existe?"}
     E -->|no| ERR["error de configuración"]
     E -->|sí| M["Parangonar empareja partitura y MIDI"]
-    M -->|no se puede usar| P
+    M -->|no se puede usar| F
     M --> C["pentagrama 2: canal 1 (izquierda); resto: canal 0 (derecha)"]
-    P --> C
+    F -->|auto| U
+    F -->|pitch| P["por altura"]
 ```
 
-Las notas sin pareja se separan por altura. MIDIVisualizer colorea por canal.
+Al no poder usar la partitura se avisa; sin partitura también. Las notas sin pareja de un emparejamiento usable se separan por altura. MIDIVisualizer colorea por canal. La comprobación de que la partitura existe la hace `load_piece`, con cualquier valor de `split`.
 
 ## Estimación del desfase
 

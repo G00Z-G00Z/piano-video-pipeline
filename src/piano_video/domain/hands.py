@@ -17,6 +17,11 @@ def assign_channels(notes: Sequence[Note], known: Mapping[int, str]) -> list[Not
     return result
 
 
+def single_hand(notes: Sequence[Note]) -> list[Note]:
+    """No split: every note takes the right hand's channel, hence its color."""
+    return [replace(note, channel=RIGHT) for note in notes]
+
+
 def release_before_restrike(notes: Sequence[Note], gap: float = 0.03) -> list[Note]:
     """Release a key `gap` seconds before it is struck again, so both strikes show."""
     result = list(notes)

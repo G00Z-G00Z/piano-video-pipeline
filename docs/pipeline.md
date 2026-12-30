@@ -9,7 +9,7 @@ Este es el diseño. Hoy existen la validación de la configuración y el render 
 | 1. Grabar | Mi interpretación | `.mid` y audio | Yo, en el piano | Igual |
 | 2. Obtener | Grabación | Carpeta de la pieza | Carpeta local o descarga de Drive | [n8n](n8n-drive.md) detecta el archivo |
 | 3. Guion | MIDI, comentarios | Guion ES + subtítulos EN | Claude; yo apruebo | Aprobación por correo |
-| 4. Manos | Partitura MusicXML + MIDI | Mano de cada nota | Parangonar | Igual |
+| 4. Manos | Partitura MusicXML (opcional) + MIDI | Mano de cada nota | Parangonar | Igual |
 | 5. Audio | MIDI + soundfont, o audio grabado | `.wav` | FluidSynth, o ffmpeg + [alineación](#audio) | Igual |
 | 6. Notas | MIDI + fondo + opciones | Un PNG por cuadro | MIDIVisualizer | Igual |
 | 7. Video | Cuadros, texto, audio | `.mp4` | ffmpeg + libass | Igual |
@@ -31,7 +31,7 @@ docker compose run --rm pipeline render pieces/arabesque
 Sale `output/<pieza>/<pieza>.mp4`: H.264 (BT.709) y AAC, al tamaño y cuadros por segundo de la configuración (1920×1080 a 60 fps), con el audio a ganancia constante (pico real en −1 dBTP, sin compresión). `--output` cambia la carpeta.
 
 1. **Notas:** se leen del MIDI con su pedal.
-2. **Manos:** [Parangonar](https://github.com/sildater/parangonar) empareja cada nota tocada con la partitura; el pentagrama dice la mano. Sin partitura, o para las notas sin pareja, se separan por altura. La mano se escribe como canal MIDI (derecha 0, izquierda 1).
+2. **Manos:** según [`style.hands.split`](configuracion.md#separación-de-manos). [Parangonar](https://github.com/sildater/parangonar) empareja cada nota tocada con la partitura; el pentagrama dice la mano (las notas sin pareja, por altura). Sin partitura utilizable, `auto` no separa las manos y `pitch` las separa por altura; `off` nunca las separa. La mano se escribe como canal MIDI (derecha 0, izquierda 1).
 3. **Tiempos:** el MIDI se escala a la velocidad de la grabación y se decide cuánto antes empieza el video ([relojes](arquitectura/flujos.md#relojes)).
 4. **Texto:** se escribe un archivo de subtítulos ASS con la portada, el crédito y las tarjetas.
 5. **Dibujo:** MIDIVisualizer corre sin pantalla y escribe el fondo, el teclado, las notas y los efectos como PNG. Si una tecla se repite, se suelta 30 ms antes para que se vean los dos golpes.
@@ -69,6 +69,6 @@ Cifras medidas a mano el 2026-12-29 en una laptop de 12 hilos; pueden cambiar co
 ### Limitaciones
 
 - La alineación de audio supone un desfase y un tempo constantes; no corrige cortes ni cambios de velocidad dentro del archivo.
-- Sin partitura, la separación de manos es por altura y falla en notas cerca del do central.
+- La separación por altura (`split = "pitch"` sin partitura, y las notas sin pareja) falla en notas cerca del do central.
 - Si la grabación se sale mucho de la partitura (otra versión, saltos), el emparejamiento no está probado.
 - La partitura del Arabesque no trae dinámicas, digitación, ligaduras ni staccato (ver `pieces/arabesque/SOURCE.md`).
