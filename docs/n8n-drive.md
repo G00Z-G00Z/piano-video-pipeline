@@ -2,7 +2,7 @@
 
 [← Documentación](README.md)
 
-Esto es la **fase 2**. En la [fase 1](plan.md#fases) todo se corre desde el repo, incluida la descarga desde Drive y la subida a YouTube.
+Esto viene **después** de las dos [fases](plan.md#fases). La descarga desde Drive y la subida a YouTube ya no son parte de este repo: están especificadas en el [ETL](../etl/README.md), y n8n usará ese ETL o el [futuro servicio de render](../specs/003-servicio-de-render/spec.md). Este diseño se moverá con el ETL.
 
 **Estado: diseño. Los workflows todavía no existen.** Cuando existan, su exportación en JSON se guardará en este repo, sin credenciales ni identificadores.
 
@@ -19,7 +19,7 @@ Una carpeta `Para publicar` dentro de mis grabaciones. Separarla evita procesar 
 
 ## Secretos
 
-En la fase 2 las credenciales de Google viven en n8n. En la fase 1 serán archivos locales que git ignora. Los identificadores van en `.env` (ver [`.env.example`](../.env.example)), que git ignora.
+Con n8n, las credenciales de Google viven en n8n. Sin n8n, son archivos locales del ETL que git ignora.
 
 ## Cosas a cuidar
 
@@ -29,7 +29,7 @@ Si la app OAuth es externa y está en modo *Testing*, el refresh token [caduca a
 
 ### YouTube
 
-Los videos subidos con `videos.insert` desde proyectos de API sin auditar quedan [restringidos a privado](https://developers.google.com/youtube/v3/docs/videos/insert), y [según la ayuda de YouTube](https://support.google.com/youtube/answer/7300965) no se pueden cambiar a públicos a mano: hay que volver a subirlos. Para publicar automáticamente hay que pasar antes la [auditoría de cumplimiento](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits). Mientras tanto, la alternativa es subir el video aprobado desde YouTube Studio.
+Se revisa antes de subir. Los límites de la API están en el [plan del ETL](../etl/specs/001-drive-a-youtube/plan.md#google).
 
 ### Instagram (fase posterior)
 

@@ -14,8 +14,8 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 | --- | --- |
 | Configuración y validación (`piano-video`) | Funciona |
 | Render del video en Docker | Funciona (prueba de concepto) |
-| Subida a YouTube y descarga desde Drive | Pendiente |
-| Automatización con n8n (fase 2) | Pendiente |
+| CLI instalable (fase 1) | Especificada, sin código |
+| Drive y YouTube (fase 2, otro repo) | Especificado; la subida está en el PR #1 |
 
 ## Cómo correrlo
 
@@ -42,26 +42,10 @@ docker compose run --rm --build test
 
 ## El plan
 
-Primero todo corre desde el repo; cuando funcione, n8n automatiza el mismo render.
+1. **Fase 1, este repo:** solo generar videos, con una CLI instalable.
+2. **Fase 2, [otro repo](etl/README.md):** bajar las grabaciones de Drive, generar el video y, al aprobarlo, subirlo a YouTube. Después, n8n.
 
-```mermaid
-flowchart TD
-    subgraph F1[Fase 1: desde el repo]
-        A[MIDI en carpeta local o descargado de Drive] --> B[Guion ES + EN]
-        B --> C{Reviso guion}
-        C -->|cambios| B
-        C -->|ok| D[Render en Docker]
-        D --> E{Reviso video}
-        E -->|cambios| D
-        E -->|ok| G[Subida a YouTube]
-    end
-    subgraph F2[Fase 2: automatización]
-        H[Grabación en Drive] --> I[n8n: detecta, pide revisiones por correo y llama al mismo render]
-    end
-    F1 -.->|cuando ya funcione| F2
-```
-
-El detalle está en [el plan](docs/plan.md).
+El detalle está en [el plan](docs/plan.md) y en los [specs](specs/README.md).
 
 ## Documentación
 
@@ -69,6 +53,8 @@ Empieza en [docs/](docs/README.md):
 
 - [Cómo usarlo](docs/uso.md)
 - [Plan y fases](docs/plan.md)
+- [Specs (Spec Kit)](specs/README.md)
+- [ETL de Drive a YouTube](etl/README.md)
 - [Cómo funciona el pipeline](docs/pipeline.md)
 - [Arquitectura del código](docs/arquitectura/README.md)
 - [Configuración](docs/configuracion.md)

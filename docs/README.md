@@ -5,11 +5,13 @@
 | Documento | Qué responde |
 | --- | --- |
 | [Cómo usarlo](uso.md) | Del clon al video: comandos, tu canción, opciones y recursos |
-| [Plan](plan.md) | Qué quiero lograr, requisitos, fases y riesgos |
+| [Plan](plan.md) | Qué quiero lograr, diseño, fases y riesgos |
+| [Specs](../specs/README.md) | Qué debe hacer cada parte y sus tareas (Spec Kit) |
+| [ETL](../etl/README.md) | Fase 2: de Drive a YouTube, en otro repo |
 | [Pipeline](pipeline.md) | Los pasos desde la grabación hasta YouTube |
 | [Arquitectura](arquitectura/README.md) | Capas del código, flujos, módulos y librerías |
 | [Setup](setup.md) | Con qué equipo y servicios trabajo |
-| [n8n y Drive](n8n-drive.md) | Fase 2: cómo se detectan las grabaciones, se revisan y se publican |
+| [n8n y Drive](n8n-drive.md) | Más adelante: cómo se detectan las grabaciones, se revisan y se publican |
 | [Configuración](configuracion.md) | Qué se puede ajustar por canal y por pieza |
 | [Guion del Arabesque](guion-arabesque.md) | Borrador del texto en pantalla y sus fuentes |
 | [Docker](docker.md) | Cómo correrlo y cómo llevarlo a la nube |

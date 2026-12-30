@@ -33,4 +33,4 @@ Con GPU, el adaptador ejecuta MIDIVisualizer con `vglrun -d <dispositivo>` (vari
 
 ## Llevarlo a la nube
 
-El render es un comando sin estado: carpeta de entrada, archivos de salida. Eso sirve en un servicio o job de contenedor (Railway, Cloud Run, ECS); falta una API o cola para que n8n lo llame. AWS Lambda con imagen de contenedor tiene [límites](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) de 15 minutos, 10 GB de imagen y disco temporal que habría que comprobar contra lo que usa un render.
+El render es un comando sin estado: carpeta de entrada, archivos de salida. Eso sirve en un servicio o job de contenedor (Railway, Cloud Run, ECS); para llamarlo desde otra máquina falta el [servicio HTTP](../specs/003-servicio-de-render/spec.md), que está aplazado. AWS Lambda con imagen de contenedor tiene [límites](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) de 15 minutos, 10 GB de imagen y disco temporal que habría que comprobar contra lo que usa un render.

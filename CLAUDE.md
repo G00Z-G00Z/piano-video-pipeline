@@ -23,3 +23,9 @@ This repository is public. Never commit:
 - Scores, recordings or soundfonts without a license that allows redistribution. Only public-domain or freely licensed (CC0, CC-BY, CC-BY-SA) scores go in `pieces/`, with their source and license recorded next to them.
 
 Recordings (`*.mid`, `*.wav`, `*.mp4`) are gitignored; they live in Drive and in local folders.
+
+## Spec-driven development
+
+- This repo uses [Spec Kit](https://github.com/github/spec-kit). Read `specs/README.md` and `.specify/memory/constitution.md` before changing behavior.
+- Specify, plan and break into tasks before writing code; update the spec in the same commit as a behavior change.
+- This repo only generates videos. Drive and YouTube belong to the ETL (`etl/`, moving to its own repo).

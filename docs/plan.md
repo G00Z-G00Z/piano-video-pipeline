@@ -13,60 +13,68 @@ Un portafolio de las piezas que toco que además demuestre que puedo automatizar
 - **Mi parte:** elegir, tocar, comentar mi práctica y revisar.
 - **Parte de Claude:** investigación, guiones, diapositivas, miniaturas, descripciones, calendario, código y edición.
 
-## Requisitos
+## Diseño: dos piezas separadas
 
-Lo más importante es generar el video y subirlo. Automatizar viene después.
+```mermaid
+flowchart LR
+    D[Drive: grabaciones] --> E
+    subgraph F2[Fase 2: ETL, otro repo]
+        K[configuración y guiones] --> E[descargar, generar, aprobar, subir]
+    end
+    subgraph F1[Fase 1: este repo]
+        C[CLI instalable]
+    end
+    E -->|carpeta de la pieza| C
+    C -->|MP4| E
+    E -->|público, tras aprobar| Y[YouTube]
+    E -.->|o vía Drive| N[n8n] -.-> Y
+```
 
-### Fase 1: desde el repo
-
-- [ ] Tomo la grabación de una carpeta local o la descargo de Drive
-- [ ] El video muestra notas cayendo, con el texto de contexto
-- [ ] Texto en español, subtítulos en inglés
-- [ ] Recibo un guion (contexto histórico, importancia, cómo estudiarla) y lo apruebo
-- [ ] Reviso el video y, al aprobarlo, lo subo a YouTube desde el repo
-- [ ] Todo corre en Docker
-- [ ] Todo es configurable, para que otras personas lo usen con sus carpetas y cuentas
-- [ ] El repo explica el pipeline y mi setup
-
-### Fase 2: automatización con n8n y Drive
-
-- [ ] Subo una grabación a Drive y el sistema la detecta solo
-- [ ] El sistema me pide comentarios por correo y sigue aunque no agregue nada
-- [ ] Apruebo guion y video por correo, y se sube solo
-- [ ] Cero edición manual y poca fricción entre grabar y publicar
-
-## Decisiones propuestas
-
-- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella no se separan las manos, salvo que se pida por altura ([`style.hands.split`](configuracion.md#separación-de-manos)).
-- **Audio:** el video puede usar el audio grabado (alineado automáticamente con el MIDI) o sintetizar el MIDI con un soundfont. El Arabesque usa la grabación, porque el soundfont libre suena pobre.
-- **Orquestación:** en la fase 1 todo se corre desde el repo; en la fase 2, n8n mueve el flujo (Drive, correo, subida).
-- **Render:** en Docker. En la fase 1 corre en mi computadora; en la fase 2, como servicio aparte que n8n llama (propuesta: Railway; Lambda como opción).
-- **Revisiones:** en la fase 1, sobre los archivos que genera el repo; en la fase 2, por correo.
-- **Configuración:** carpetas, cuentas, canal, idiomas y estilo en archivos de configuración; las credenciales fuera del repo.
-- **Repo público:** sin credenciales ni datos privados, y solo partituras y soundfonts con licencia que permita compartirlos.
-- **Derechos:** empezar con obras de dominio público.
+Este repo solo genera videos, así que sirve a cualquiera que tenga un MIDI, use o no Drive y YouTube. El otro guarda lo mío: configuraciones y guiones, sin videos. Lo que los une es [la carpeta de una pieza](../specs/001-cli-de-video/contracts/carpeta-de-pieza.md) y la CLI. Todo corre primero en local.
 
 ## Fases
 
-### Fase 1: desde el repo
+El detalle y las tareas están en los [specs](../specs/README.md).
 
-- [ ] **1.0 Preparación:** README y `docs/`, estructura configurable con Docker, revisar qué trae el MIDI (canales, manos, pedal) y conseguir el MusicXML del Arabesque
-- [ ] **1.1 Prueba de concepto:** un video del Arabesque hecho por script. Meta: 2027-01-08
-- [ ] **1.2 Guion y texto:** investigación, plantilla en pantalla, subtítulos en inglés, miniatura y descripción
-- [ ] **1.3 Subida a YouTube** desde el repo, primero como privado
-- [ ] **1.4 Descarga desde Drive**
+### Fase 1: generar videos (este repo)
 
-### Fase 2: automatización
+- [x] Video desde la línea de comandos, en Docker y configurable
+- [ ] Pasar la versión con MIDIVisualizer a `main`
+- [ ] Dejar el repo solo con lo de video ([tareas](../specs/001-cli-de-video/tasks.md))
+- [ ] [CLI instalable](../specs/002-cli-instalable/spec.md)
 
-- [ ] **2.0 n8n + Drive:** detección, comentarios, las dos revisiones por correo y subida
+### Fase 2: ETL de Drive a YouTube ([otro repo](../etl/README.md))
+
+- [ ] Crear el repo y mover ahí el código de subida del [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1)
+- [ ] Primera subida real, después de aprobar el video
+- [ ] Descarga de grabaciones desde Drive
+- [ ] Un comando que haga todo sin repetir lo ya hecho
 
 ### Después
 
+- [ ] [API de render](../specs/003-servicio-de-render/spec.md), si hace falta
+- [ ] [n8n](n8n-drive.md): detectar grabaciones, pedir comentarios y revisiones por correo
+- [ ] Guion redactado por Claude a partir de mis comentarios
 - [ ] Las demás piezas que ya sé
 - [ ] Reels de Instagram (vertical 9:16)
 - [ ] Extras: mis manos, yo a cámara, videos de conceptos, practice vlogs
 
+## Decisiones
+
+- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella no se separan las manos, salvo que se pida por altura ([`style.hands.split`](configuracion.md#separación-de-manos)).
+- **Audio:** el video puede usar el audio grabado (alineado automáticamente con el MIDI) o sintetizar el MIDI. El Arabesque usa la grabación, porque el soundfont libre suena pobre.
+- **Render:** en Docker, en mi computadora. La nube y una API se verán después.
+- **Revisión:** apruebo cada video antes de que se suba; se sube como público.
+- **Repo público:** sin credenciales ni datos privados, y solo partituras y soundfonts con licencia que permita compartirlos.
+- **Derechos:** empezar con obras de dominio público.
+
+## Por confirmar
+
+1. Nombre del segundo repo (propuesta: `piano-youtube-etl`) y quién lo crea.
+2. Si el ETL sube directo a YouTube o deja el video en Drive para que lo suba n8n.
+3. Que "CLI instalable" sea un comando que usa Docker por dentro.
+
 ## Riesgos
 
 - Si la grabación se aleja mucho de la partitura, el emparejamiento de manos no está probado.
-- YouTube bloquea como privados los videos subidos por API desde proyectos sin auditar, y eso afecta al paso 1.3. Ver [n8n y Drive](n8n-drive.md#youtube).
+- Falta confirmar con una subida real que YouTube no bloquea como privados los videos subidos por API.
