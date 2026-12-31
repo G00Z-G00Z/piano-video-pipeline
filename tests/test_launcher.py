@@ -189,7 +189,9 @@ def test_help_and_version(capsys):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX only")
-def test_setup_builds_the_target_of_the_gpu(monkeypatch, capsys):
+def test_setup_builds_the_target_of_the_gpu(tmp_path, monkeypatch, capsys):
+    # the test image has no Dockerfile of its own
+    (tmp_path / "Dockerfile").touch()
     calls = []
 
     class Done:
@@ -198,6 +200,6 @@ def test_setup_builds_the_target_of_the_gpu(monkeypatch, capsys):
     monkeypatch.setattr(host, "check_docker", lambda: None)
     monkeypatch.setattr(host, "image_version", lambda name: __version__)
     monkeypatch.setattr(cli.subprocess, "run", lambda args, **kwargs: calls.append(args) or Done())
-    assert cli.main(["setup", "--source", str(ROOT), "--gpu", "nvidia"]) == 0
+    assert cli.main(["setup", "--source", str(tmp_path), "--gpu", "nvidia"]) == 0
     assert calls == [["docker", "build", "--target", "gpu", "--tag",
-                      f"piano-video-pipeline-gpu:{__version__}", str(ROOT)]]
+                      f"piano-video-pipeline-gpu:{__version__}", str(tmp_path)]]
