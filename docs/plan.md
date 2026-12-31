@@ -42,17 +42,19 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 - [x] Pasar la versión con MIDIVisualizer a `main`
 - [x] Dejar el repo solo con lo de video ([tareas](../specs/001-cli-de-video/tasks.md))
 - [x] [CLI instalable](../specs/002-cli-instalable/spec.md) (falta probarla con GPU)
+- [ ] [Miniatura automática](../specs/004-miniatura/spec.md)
 
 ### Fase 2: de Drive a YouTube ([piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts))
 
 - [x] Crear el repo
 - [x] Subir un video ya generado, con confirmación de sí o no (antes [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1))
-- [ ] Primera subida real, después de aprobar el video
-- [x] Descarga de grabaciones desde Drive (`fetch`; falta probarla contra Google)
+- [x] Primera subida real, a Drive y a YouTube como privado
+- [x] Descarga de grabaciones desde Drive (`fetch`)
 - [ ] Un comando que haga todo hasta el video sin repetir lo ya hecho
 
 ### Después
 
+- [ ] [Video con pianista](../specs/005-video-con-pianista/spec.md)
 - [ ] [API de render](../specs/003-servicio-de-render/spec.md), si hace falta
 - [ ] [n8n](n8n-drive.md): detectar grabaciones, pedir comentarios y revisiones por correo
 - [ ] Guion redactado por Claude a partir de mis comentarios
@@ -72,4 +74,4 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 ## Riesgos
 
 - Si la grabación se aleja mucho de la partitura, el emparejamiento de manos no está probado.
-- Falta confirmar con una subida real que YouTube no bloquea como privados los videos subidos por API.
+- Falta confirmar que un video subido por API se puede publicar.
