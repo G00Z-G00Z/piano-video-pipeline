@@ -1,27 +1,20 @@
 # Plan: CLI instalable
 
-**Spec**: [spec.md](spec.md) | **Fecha**: 2026-12-30
+**Spec**: [spec.md](spec.md) | **Contrato**: [contracts/cli.md](contracts/cli.md) | **Fecha**: 2026-12-30
 
 ## Contexto técnico
 
-- La imagen actual ya contiene el comando `piano-video` y sus dependencias. Falta darle nombre y versión.
-- El comando de la computadora es un lanzador pequeño en Python, sin dependencias, que se instala con `uv tool install` desde una subcarpeta del repo. Traduce las rutas a montajes y llama a `docker run` con tu usuario.
+- **Dentro de la imagen**: el `piano-video` actual, con las capas, argumentos y salida del contrato.
+- **En el equipo**: `launcher/`, un proyecto Python aparte, sin dependencias, con el mismo comando. Se instala con `uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline#subdirectory=launcher"`.
+- **Imagen**: `piano-video-pipeline:<versión>` (y `-gpu`). `setup` la construye con `docker build` desde GitHub o desde `--source`.
 
-## Cambios
+## Diseño del comando del equipo
 
-```text
-compose.yaml    # image: piano-video-pipeline
-launcher/       # proyecto aparte y mínimo: el comando del equipo
-src/piano_video/cli.py   # --version
-```
+- Montajes con la **misma ruta** dentro y fuera, así no hay que traducir rutas. Los argumentos que son rutas se vuelven absolutas.
+- Corre como tu usuario, con la carpeta actual como carpeta de trabajo.
+- `--gpu` detecta la versión del driver NVIDIA o la tarjeta y grupos Intel; equivale a los `compose.gpu-*.yaml`.
+- Reenvía las señales y devuelve el código de salida del contenedor.
 
-Uso desde otro proyecto (piano-video-scripts):
+## Revisión de la constitución
 
-```dockerfile
-FROM piano-video-pipeline
-```
-
-## Riesgos
-
-- El lanzador tiene que montar también las carpetas a las que apuntan la configuración y `--audio`.
-- Instalar el lanzador en la computadora de Edu se le pregunta antes.
+II: el lanzador no reimplementa nada, solo monta y llama. IV: solo Docker. V: sin credenciales.

@@ -1,46 +1,57 @@
 # Especificación: CLI instalable
 
-**Carpeta**: `specs/002-cli-instalable` | **Creada**: 2026-12-30 | **Estado**: pendiente, no hay código
+**Carpeta**: `specs/002-cli-instalable` | **Creada**: 2026-12-30 | **Estado**: en construcción
 
-**Origen**: Edu: el generador de video "puede ser una CLI instalable"; luego se verá si hace falta una API; primero todo en local.
+**Origen**: Edu: un comando, "súper simple", que genera **un video por llamada**, totalmente configurable por TOML o por argumentos, con preview, GPU opcional, buen reporte de errores, preferentemente Docker pero instalable con `uv`. **No sube videos.**
+
+El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 
 ## Escenarios de usuario
 
-### Historia 1: usarlo desde otro proyecto (P1)
+### Historia 1: instalarlo y usarlo en cualquier carpeta (P1)
 
-[piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts), que vive en otro repo, genera videos sin copiar el código ni las dependencias de este.
+1. **Dado** un equipo con Docker y `uv`, **cuando** corro `uv tool install` y `piano-video setup`, **entonces** tengo el comando sin clonar el repo.
+2. **Dado** una carpeta de pieza en cualquier ruta, **cuando** corro `piano-video render ./mi-vals`, **entonces** el video queda en `./output/mi-vals/`.
+3. **Dado** que Docker no corre o falta la imagen, **entonces** el error dice qué comando correr.
 
-**Prueba independiente**: desde una carpeta fuera del repo, un comando genera el video de una pieza y devuelve su resultado en JSON.
+### Historia 2: configurarlo todo sin editar el repo (P1)
 
-1. **Dado** que ya construí este repo, **cuando** otro proyecto usa su imagen como base, **entonces** tiene el comando `piano-video` con todo lo que necesita.
-2. **Dado** `render --json`, **entonces** la última salida es un JSON con la ruta del video y los datos de la pieza.
-3. **Dado** una configuración de canal propia (`--config`), **entonces** la usa en lugar de la de ejemplo.
+1. **Dado** `--config canal.toml`, **entonces** sus valores se aplican sobre los de fábrica y `piece.toml` gana sobre ellos.
+2. **Dado** un argumento (`--background`, `--speed`, `--audio`, `--title`, ...), **entonces** gana sobre todos los archivos.
+3. **Dado** `--set style.visualizer.show-particles=false`, **entonces** cambia cualquier clave que exista en TOML.
+4. **Dado** `preview --at 20` con los mismos argumentos, **entonces** veo ese cuadro como saldrá en el video.
 
-### Historia 2: tenerlo como comando en mi computadora (P2)
+### Historia 3: usarlo desde otro programa (P2)
 
-Instalo `piano-video` una vez y lo uso en cualquier carpeta, sin clonar el repo ni escribir `docker compose`.
+1. **Dado** `--json`, **entonces** stdout es un solo objeto JSON (éxito o error) y todo lo demás va a stderr.
+2. **Dado** cualquier error, **entonces** el código de salida lo distingue y no aparece un traceback (salvo con `--verbose`).
 
-1. **Dado** el comando instalado y Docker, **cuando** corro `piano-video render ./mi-vals --output ./videos`, **entonces** obtengo el video en `./videos`.
-2. **Dado** que Docker no está corriendo o falta la imagen, **entonces** el error dice qué hacer.
+### Casos límite
+
+- Ruta con espacios o enlaces simbólicos: funciona.
+- Archivo nombrado en un TOML fuera de las carpetas montadas: el error lo dice y sugiere `--mount`.
+- Interrupción (Ctrl-C): se detiene el contenedor y el video anterior queda intacto.
 
 ## Requisitos funcionales
 
-- **FR-001**: DEBE ofrecer los mismos subcomandos y opciones que la [línea de comandos actual](../001-cli-de-video/spec.md).
-- **FR-002**: La imagen de Docker DEBE tener nombre y versión, y poder usarse como base de otro proyecto.
-- **FR-003**: DEBE aceptar la carpeta de la pieza, la de salida y el archivo de configuración en cualquier ruta.
-- **FR-004**: El comando de la computadora DEBE necesitar solo Docker además de sí mismo; MIDIVisualizer, ffmpeg y FluidSynth no se instalan en el equipo.
-- **FR-005**: DEBE poder dibujar con GPU con la misma opción de hoy.
-- **FR-006**: `--version` DEBE decir la versión.
+- **FR-001**: DEBE ofrecer `render`, `preview`, `validate`, `show` y `setup`, sobre **una** pieza por llamada.
+- **FR-002**: DEBE instalarse con `uv tool install` y necesitar solo Docker para generar video.
+- **FR-003**: DEBE combinar: valores de fábrica < `--config` < `piece.toml` < argumentos.
+- **FR-004**: Todo lo que se puede poner en TOML DEBE poderse poner por argumento. Los argumentos se prefieren a variables de entorno.
+- **FR-005**: `piece.toml` DEBE ser opcional si título, compositor y MIDI llegan como argumentos.
+- **FR-006**: DEBE aceptar piezas, salida, configuración y archivos en cualquier ruta.
+- **FR-007**: DEBE dibujar con GPU con `--gpu nvidia|intel`, sin editar archivos, y fallar si terminara dibujando por software.
+- **FR-008**: DEBE terminar con 0 (bien), 1 (falló la generación) o 2 (argumentos, configuración o archivos mal), y decir qué hacer.
+- **FR-009**: `--json` DEBE dar ruta, duración, título, compositor, pianista y avisos.
+- **FR-010**: NO DEBE subir nada ni guardar credenciales.
 
 ## Criterios de éxito
 
-- **SC-001**: Instalarlo en un equipo con Docker son dos comandos como máximo.
-- **SC-002**: piano-video-scripts genera un video sin tener ninguna dependencia de video propia.
+- **SC-001**: Instalar son dos comandos.
+- **SC-002**: Generar un video con la configuración por defecto es un comando con un solo argumento.
+- **SC-003**: [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts) genera videos sin tener dependencias de video propias.
 
 ## Decidido
 
-- **S-1** (2026-12-30): "instalable" significa un comando que por dentro usa Docker, no instalar MIDIVisualizer y ffmpeg en el equipo.
-
-## Supuestos (por confirmar)
-
-- **S-2**: Al principio la imagen se construye en local; publicarla en el registro de GitHub (ghcr.io) se decide después.
+- "Instalable" es un comando en Python, sin dependencias, que corre la imagen de Docker.
+- La imagen se construye en el equipo con `setup`, desde GitHub. No se publica en ningún registro.
