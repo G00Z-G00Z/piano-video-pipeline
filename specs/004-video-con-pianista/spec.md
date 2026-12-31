@@ -41,6 +41,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 1. **Dado** `render` de cualquier pieza, con o sin cámara, **entonces** junto al video queda `<pieza>.jpg` con el título y el pianista al frente y las notas cayendo alrededor, sin pasos extra.
 2. **Dado** el MIDI de la pieza, **entonces** el cuadro de fondo es el del momento con más notas en pantalla.
 3. **Dado** que ese momento no se puede calcular, **entonces** usa cualquier otro cuadro con notas y la miniatura sale igual.
+4. **Dado** `piano-video thumbnail PIEZA`, **entonces** obtengo solo la miniatura, igual a la que daría `render` con los mismos argumentos, sin generar el video.
 
 ### Historia 3: ajustar la composición (P2)
 
@@ -69,6 +70,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 - **FR-003**: DEBE usar como sonido la grabación de la pieza o el sintetizado; el micrófono de la cámara sirve para sincronizar, y solo se oye si se pide.
 - **FR-004**: DEBE conservar la portada, el crédito y las tarjetas de narración sin taparme las manos ni las notas.
 - **FR-005**: `render` DEBE generar el video y la miniatura de toda pieza, sin pedir nada más.
+- **FR-005a**: DEBE haber un comando `thumbnail PIEZA` que genere solo la miniatura, con los mismos argumentos, capas de configuración, `--output`, `--json` y códigos de salida que los demás comandos.
 - **FR-006**: La miniatura DEBE ser JPG de 1280×720 y de menos de 2 MB (los límites que usa `upload`), y DEBERÍA tomar de fondo el momento del MIDI con más notas.
 - **FR-007**: Las notas DEBEN dibujarse con MIDIVisualizer y la composición hacerse con ffmpeg y libass (constitución, III).
 - **FR-008**: `--json` DEBE incluir la ruta de la miniatura.
@@ -82,6 +84,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 
 ## Supuestos
 
+- El comando se llama `thumbnail`, en inglés como `render` y `preview` (Edu propuso "create miniatura o algo así").
 - "Algunas notas cayendo en una zona" son todas las notas de la pieza, dentro de un área de la pantalla.
 - La cámara es el teléfono, fijo, en horizontal y en una sola toma continua.
 - El archivo de la cámara lo nombra `piece.toml`, como el MIDI y el audio.
