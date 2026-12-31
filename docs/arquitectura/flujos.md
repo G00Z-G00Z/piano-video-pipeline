@@ -16,7 +16,7 @@ flowchart TD
     SC --> T["timeline.plan_timeline"]
     T --> O["overlay.build_overlay: dónde va el texto"]
     O --> ASS["ass.write_ass"]
-    ASS --> MV["MidiVisualizer: MIDI con canales + config, un PNG por cuadro"]
+    ASS --> MV["MidiVisualizer: MIDI con canales + config, cuadros crudos por una tubería a ffmpeg"]
     MV --> F{"render o preview"}
     F -->|render| V["ffmpeg: audio colocado, ganancia constante, texto, BT.709, MP4"]
     V --> T2["miniatura (ver abajo)"]

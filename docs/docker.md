@@ -72,7 +72,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
 
 El [`Dockerfile`](../Dockerfile) tiene varias etapas:
 
-1. `midivisualizer`: compila MIDIVisualizer 7.3 en el commit `1c942137679bc1846fd278d1e57ff91c71e94b72` (solo exportación PNG).
+1. `midivisualizer`: compila MIDIVisualizer 7.3 en el commit `1c942137679bc1846fd278d1e57ff91c71e94b72` (solo exportación PNG), más un parche propio ([`docker/midivisualizer-raw-output.patch`](../docker/midivisualizer-raw-output.patch)) que puede enviar los cuadros crudos por una tubería.
 2. `runtime`: Python con las dependencias de `uv.lock`, ese binario, ffmpeg con libass, FluidSynth y un soundfont libre (`fluid-soundfont-gm`), las fuentes EB Garamond y DejaVu, y Xvfb con Mesa para dibujar sin GPU ni pantalla.
 3. `gpu` (opcional): `runtime` más VirtualGL 3.1.5 (descarga con checksum) y las librerías EGL.
 4. `test`: `runtime` más pytest.
@@ -124,7 +124,7 @@ Secretos necesarios en el repo de GitHub (*Settings → Secrets and variables �
 
 ## Recursos
 
-MIDIVisualizer escribe cada cuadro como PNG dentro del contenedor antes de que ffmpeg arme el video, así que un render necesita espacio temporal en el disco de Docker. El log dice cuánto usó (ver las [cifras del Arabesque](pipeline.md#resultado-con-el-arabesque)). El dibujo usa la CPU, salvo que actives la GPU. El CI no usa GPU.
+MIDIVisualizer dibuja mientras ffmpeg codifica y los cuadros pasan por una tubería, así que un render casi no usa disco temporal (con `render.frames = "png"` sí: el log dice cuánto). El dibujo usa la CPU, salvo que actives la GPU. El CI no usa GPU.
 
 Con GPU, el adaptador ejecuta MIDIVisualizer con `vglrun -d <dispositivo>` (variable `PIANO_VIDEO_VGL_DEVICE`), quita `LIBGL_ALWAYS_SOFTWARE` y `GALLIUM_DRIVER`, y antes comprueba con `glxinfo` que el renderizador no sea por software.
 

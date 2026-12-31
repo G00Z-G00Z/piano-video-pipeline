@@ -1,0 +1,76 @@
+--- a/src/helpers/Recorder.cpp	2026-12-31 15:03:35.188372333 -0600
++++ b/src/helpers/Recorder.cpp	2026-12-31 15:03:35.248371973 -0600
+@@ -12,6 +12,9 @@
+ #include <vector>
+ #include <unordered_map>
+ #include <algorithm>
++#include <condition_variable>
++#include <cstdlib>
++#include <mutex>
+ 
+ #ifdef MIDIVIZ_SUPPORT_VIDEO
+ extern "C" {
+@@ -101,6 +104,33 @@
+ 	}
+ }
+ 
++// piano-video: MIDIVIZ_RAW_OUTPUT streams the RGBA frames, in order, instead of writing PNG files.
++static FILE* rawOutput = nullptr;
++static std::mutex rawMutex;
++static std::condition_variable rawTurn;
++static size_t rawNextFrame = 0;
++
++static void openRawOutput(const char* path){
++	rawNextFrame = 0;
++	rawOutput = std::fopen(path, "wb");
++	if(!rawOutput){
++		std::cerr << "[EXPORT]: Unable to open raw output " << path << "." << std::endl;
++		std::exit(3);
++	}
++}
++
++void writeRawFrame(std::vector<GLubyte>* buffer, const glm::ivec2 size, bool exportNoBackground, bool cancelPremultiply, size_t index){
++	convertImageInPlace(*buffer, size, exportNoBackground, cancelPremultiply);
++	std::unique_lock<std::mutex> lock(rawMutex);
++	rawTurn.wait(lock, [index]{ return rawNextFrame == index; });
++	if(std::fwrite(buffer->data(), 1, buffer->size(), rawOutput) != buffer->size()){
++		std::cerr << "[EXPORT]: Unable to write raw frame " << index << "." << std::endl;
++		std::_Exit(3);
++	}
++	++rawNextFrame;
++	rawTurn.notify_all();
++}
++
+ void writeFrameToVideo(std::vector<GLubyte>* buffer, const glm::ivec2 size, bool exportNoBackground, bool cancelPremultiply, AVFrame* frame, SwsContext* swsContext, AVCodecContext* codecCtx, Recorder* recorder){
+ #ifdef MIDIVIZ_SUPPORT_VIDEO
+ 	convertImageInPlace(*buffer, size, exportNoBackground, cancelPremultiply);
+@@ -188,7 +218,14 @@
+ 	glReadPixels(0, 0, (GLsizei)_size[0], (GLsizei)_size[1], GL_RGBA, GL_UNSIGNED_BYTE, _savingBuffers[buffIndex].data());
+ 	frame->unbind();
+ 
+-	if(_config.format == Export::Format::PNG){
++	const char* rawPath = std::getenv("MIDIVIZ_RAW_OUTPUT");
++	if(_config.format == Export::Format::PNG && rawPath){
++		if(_currentFrame == 0){
++			openRawOutput(rawPath);
++		}
++		_savingThreads[buffIndex] = std::thread(writeRawFrame, &_savingBuffers[buffIndex], _size, _config.alphaBackground, _config.fixPremultiply, size_t(_currentFrame));
++
++	} else if(_config.format == Export::Format::PNG){
+ 		// Write to disk.
+ 		std::string intString = std::to_string(_currentFrame);
+ 		while (intString.size() < std::ceil(std::log10(float(_framesCount)))) {
+@@ -218,6 +255,13 @@
+ 			if(thread.joinable())
+ 				thread.join();
+ 		}
++		if(rawOutput){
++			if(std::fclose(rawOutput) != 0){
++				std::cerr << "[EXPORT]: Unable to close raw output." << std::endl;
++				std::_Exit(3);
++			}
++			rawOutput = nullptr;
++		}
+ 		// End the video stream if needed.
+ 		if(_config.format != Export::Format::PNG){
+ 			endVideo();

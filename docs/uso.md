@@ -195,10 +195,30 @@ Medido a mano en un Intel i7-9750H (6 núcleos, 12 hilos) con 16 GB de RAM. Arab
 | Video final | 24 MB | 24 MB | 24 MB |
 | Imagen de Docker | 1.61 GB | 1.63 GB | 1.63 GB |
 
-El dibujo con GPU es unas 3 veces más rápido y los cuadros se ven igual (las partículas no son idénticas píxel a píxel). El `preview` por software tarda 20 s; con GPU no se midió.
-
-También se probó codificar con NVENC: en un clip de 20 s tardó 7 s contra 12-14 s de x264, pero el archivo salió casi 3 veces más grande (21 MB contra 7.5 MB). No se adoptó.
+El dibujo con GPU es unas 3 veces más rápido y los cuadros se ven igual (las partículas no son idénticas píxel a píxel). El `preview` por software tarda 20 s; con GPU no se midió. La tabla se midió con cuadros PNG (`render.frames = "png"`, el único camino hasta la versión 0.4.0).
 
 El tiempo de construcción de la imagen no se midió.
 
-Segunda pieza medida en el mismo equipo (Ballade de Burgmüller, 106.88 s, 860 notas, 1080p60 con grabación): el `render` tardó 8 min 50 s, usó 0.90 GB de disco temporal y el video pesa 38 MB.
+### Cuadros por tubería contra PNG
+
+Ballade de Burgmüller (106.88 s, 860 notas, 1080p60 con grabación y un fondo con mucho detalle), mismo equipo con la GTX 1660 Ti, una corrida por columna. Los dos MP4 y las dos miniaturas salieron idénticos byte por byte.
+
+| Medida | `png` | `pipe` (de fábrica) |
+| --- | --- | --- |
+| Tiempo total del `render` | 17 min 2 s | 1 min 45 s |
+| Alinear audio y manos | 11 s | 11 s |
+| Dibujar y codificar el video | 14 min 47 s + 1 min 37 s | 1 min 33 s (a la vez) |
+| Miniatura | 27 s | 2 s |
+| Disco temporal | 6.44 GB | 40 MB |
+| GPU, uso promedio | 13 % | 33 % |
+
+Con PNG casi todo el tiempo se iba en comprimir los cuadros (LodePNG, dentro de MIDIVisualizer), y por eso un fondo con grano o mucho detalle tardaba mucho más: 0.97 MB por cuadro y 8 cuadros por segundo, contra 0.08 MB y 47 con el fondo de fábrica. Con la tubería MIDIVisualizer dibuja unos 170 cuadros por segundo y el límite es x264.
+
+Para ir más rápido a cambio de algo, medido en 10 s de la Ballade:
+
+| Codificador | Cuadros por segundo | Tamaño | SSIM |
+| --- | --- | --- | --- |
+| x264 `medium` (de fábrica) | 77 | 4.5 MB | 0.9906 |
+| x264 `fast` (`render.preset`) | 91 | 4.5 MB | 0.9904 |
+| x264 `veryfast` | 99 | 4.1 MB | 0.9889 |
+| NVENC `p4`, cq 19 (no está como opción) | 125 | 12.3 MB | 0.9906 |

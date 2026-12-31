@@ -15,13 +15,17 @@ from piano_video.domain.narration import Card
 from piano_video.domain.visualizer import check_option
 
 __all__ = [
-    "AudioSettings", "CardStyle", "ConfigError", "Piece", "Style", "TextStyle", "VideoFormat", "parse_piece",
+    "AudioSettings", "CardStyle", "ConfigError", "Piece", "RenderSettings", "Style", "TextStyle", "VideoFormat",
+    "parse_piece",
 ]
 
 MAX_PIANIST = 60
 AUDIO_SOURCES = ("synth", "file")
 # when the notes of each hand get their own color (see application.render)
 HAND_SPLITS = ("auto", "pitch", "smart", "off")
+# how frames travel from MIDIVisualizer to ffmpeg: raw through a pipe, or PNG files on disk
+FRAME_TRANSPORTS = ("pipe", "png")
+PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow")
 
 # What the timing and the text layout need from MIDIVisualizer; always written to its config.
 VISUALIZER_BASE = {"keyboard-size": 0.25, "time-scale": 0.5, "min-key": 21, "max-key": 108}
@@ -83,6 +87,14 @@ class AudioSettings:
 
 
 @dataclass(frozen=True)
+class RenderSettings:
+    """How the video is produced; none of it is about what it looks like."""
+
+    frames: str = "pipe"  # one of FRAME_TRANSPORTS
+    preset: str = "medium"  # x264: faster presets give up compression
+
+
+@dataclass(frozen=True)
 class Piece:
     directory: Path
     title: str
@@ -94,6 +106,7 @@ class Piece:
     audio: AudioSettings
     style: Style
     cards: tuple[Card, ...] = ()
+    render: RenderSettings = RenderSettings()
 
 
 _TEXT_KEYS = ("font", "color", "accent", "title_size", "composer_size", "credit_size")
@@ -101,6 +114,7 @@ _CARD_KEYS = ("es_size", "en_size", "width", "box_color", "box_opacity")
 _SCHEMA = {
     "channel": ("pianist",),
     "video": ("width", "height", "fps"),
+    "render": ("frames", "preset"),
     "piece": ("title", "composer", "midi", "score"),
     "audio": ("source", "soundfont", "file", "offset", "scale"),
     "style": ("background", "hands", "text", "card", "visualizer"),
@@ -173,6 +187,14 @@ def _video(settings: Mapping) -> VideoFormat:
         if values[key] % 2:
             raise ConfigError(f"video.{key} debe ser par (lo exige H.264)")
     return VideoFormat(**values)
+
+
+def _render(settings: Mapping) -> RenderSettings:
+    table = _table(settings, "render")
+    for key, allowed in (("frames", FRAME_TRANSPORTS), ("preset", PRESETS)):
+        if key in table and table[key] not in allowed:
+            raise ConfigError(f"render.{key} debe ser uno de {allowed}")
+    return RenderSettings(**table)
 
 
 def _audio(settings: Mapping) -> AudioSettings:
@@ -300,4 +322,5 @@ def parse_piece(settings: Mapping, directory: Path, cards: tuple[Card, ...] = ()
         audio=_audio(settings),
         style=_style(settings),
         cards=cards,
+        render=_render(settings),
     )

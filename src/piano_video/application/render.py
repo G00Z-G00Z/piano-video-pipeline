@@ -2,6 +2,7 @@
 
 import tempfile
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -98,20 +99,25 @@ class RenderPiece:
                 f"{len(notes)} notas, {timeline.duration:.2f} s, primera nota en {timeline.first_note:.3f} s; "
                 f"MIDIVisualizer dibuja {count} cuadros"
             )
-            frames = self.tools.visualizer.render(
-                notes, pedals, style=style, video=video, preroll=timeline.preroll,
-                first=first, count=count, workdir=work,
+            drawing = dict(
+                style=style, video=video, preroll=timeline.preroll, first=first, count=count, workdir=work
             )
             if at is not None:
+                frames = self.tools.visualizer.render(notes, pedals, **drawing)
                 output = output_dir / "preview.png"
                 self.tools.compositor.still(frames, subtitles=subtitles, at=at, output=output)
                 return self._result(piece, output, timeline.duration)
             output = output_dir / f"{piece.directory.name}.mp4"
             self.log(f"componiendo {output}")
-            self.tools.compositor.video(
-                frames, subtitles=subtitles, audio=wav, audio_delay=timeline.audio_delay,
-                fps=video.fps, frame_count=timeline.frames, output=output,
-            )
+            if piece.render.frames == "pipe":
+                source = self.tools.visualizer.stream(notes, pedals, **drawing)
+            else:
+                source = nullcontext(self.tools.visualizer.render(notes, pedals, **drawing))
+            with source as frames:
+                self.tools.compositor.video(
+                    frames, subtitles=subtitles, audio=wav, audio_delay=timeline.audio_delay,
+                    fps=video.fps, frame_count=timeline.frames, output=output, preset=piece.render.preset,
+                )
             cover = draw_thumbnail(self.tools, self.log, piece, played, pressed, output_dir, work)
             return self._result(piece, output, timeline.duration, cover)
 

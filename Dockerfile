@@ -6,6 +6,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN git init /src \
     && git -C /src fetch --depth 1 https://github.com/kosua20/MIDIVisualizer.git 1c942137679bc1846fd278d1e57ff91c71e94b72 \
     && git -C /src checkout FETCH_HEAD
+# adds MIDIVIZ_RAW_OUTPUT, to stream raw frames into ffmpeg instead of writing PNG files
+COPY docker/midivisualizer-raw-output.patch /tmp/
+RUN git -C /src apply /tmp/midivisualizer-raw-output.patch
 # No FFmpeg headers on purpose: only its PNG export is used.
 RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /build -j"$(nproc)" --target MIDIVisualizer

@@ -1,6 +1,7 @@
 """Draw the thumbnail: the busiest frame of the notes with the cover text in front."""
 
 from collections.abc import Callable, Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 from piano_video.application.ports import Tools
@@ -35,10 +36,14 @@ def draw_thumbnail(
     drawing = workdir / "thumbnail"
     drawing.mkdir()
     log(f"miniatura: el segundo {moment:.2f} del MIDI; MIDIVisualizer dibuja {warmup + 1} cuadros")
-    frames = tools.visualizer.render(
-        notes, pedals, style=style, video=video, preroll=warmup / video.fps - moment,
-        first=0, count=warmup + 1, workdir=drawing,
+    options = dict(
+        style=style, video=video, preroll=warmup / video.fps - moment, first=0, count=warmup + 1, workdir=drawing
     )
+    if piece.render.frames == "pipe":
+        source = tools.visualizer.stream(notes, pedals, **options)
+    else:
+        source = nullcontext(tools.visualizer.render(notes, pedals, **options))
     output = output_dir / f"{piece.directory.name}.jpg"
-    tools.compositor.thumbnail(frames, subtitles=subtitles, output=output)
+    with source as frames:
+        tools.compositor.thumbnail(frames, subtitles=subtitles, output=output)
     return output

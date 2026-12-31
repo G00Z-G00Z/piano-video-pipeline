@@ -43,6 +43,23 @@ Las tablas se combinan clave por clave; gana la capa de abajo en la lista. Una r
 | `audio.offset` | Opcional: segundo del audio donde cae el segundo 0 del MIDI; si está, no se estima | número (puede ser negativo) |
 | `audio.scale` | Opcional, solo junto a `offset`: segundos de audio por segundo de MIDI | número positivo |
 
+## Cómo se produce el video
+
+No cambian cómo se ve, solo cuánto tarda.
+
+```toml
+[render]
+frames = "pipe"    # "pipe" o "png"
+preset = "medium"  # preset de x264
+```
+
+| Clave | Qué controla | Valores |
+| --- | --- | --- |
+| `render.frames` | Cómo llegan los cuadros de MIDIVisualizer a ffmpeg | `pipe` (de fábrica): crudos, directo y sin disco temporal. `png`: un PNG por cuadro en disco; mucho más lento, sirve para revisar cuadros |
+| `render.preset` | Preset de x264 | de `ultrafast` a `veryslow`; de fábrica `medium`. Uno más rápido ahorra tiempo y comprime menos (con el mismo CRF 18 cambian el tamaño y un poco la calidad) |
+
+`preview` siempre usa PNG.
+
 ## Datos de la pieza
 
 ```toml

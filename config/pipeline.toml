@@ -9,6 +9,10 @@ width = 1920
 height = 1080
 fps = 60
 
+[render]
+frames = "pipe"    # "pipe": cuadros crudos directo a ffmpeg; "png": cuadros temporales en disco (más lento)
+preset = "medium"  # preset de x264; uno más rápido ahorra tiempo y comprime menos
+
 [style]
 background = "../assets/backgrounds/calm.png"  # relativo a este archivo
 

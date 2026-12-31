@@ -58,6 +58,8 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 - **FR-007**: DEBE entregar H.264 (BT.709) y AAC al tamaño y cuadros por segundo configurados, con ganancia constante (pico real en −1 dBTP).
 - **FR-008**: DEBE terminar con código 0 si todo salió bien y distinto de 0 si no, con errores en stderr.
 - **FR-009**: DEBE funcionar solo con Docker, sin GPU ni pantalla; la GPU es opcional.
+- **FR-013**: `render` DEBE pasar los cuadros de MIDIVisualizer a ffmpeg crudos y por una tubería (`render.frames = "pipe"`), sin PNG temporales, con la misma imagen que por PNG. `render.frames = "png"` conserva el camino anterior. Si el dibujo falla a medias, el MP4 anterior queda intacto.
+- **FR-014**: `render.preset` DEBE elegir el preset de x264; el de fábrica es `medium`.
 
 ### Frontera "solo videos"
 

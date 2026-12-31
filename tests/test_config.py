@@ -114,3 +114,17 @@ def test_command_line_audio_drops_the_offset_of_another_recording(tmp_path):
     piece = load_piece(directory, DEFAULTS, overrides={"audio": {"source": "file", "file": "/x/b.wav"}})
     assert piece.audio.file == Path("/x/b.wav") and piece.audio.offset is None
     assert piece.audio.scale is None
+
+
+def test_frames_go_through_a_pipe_by_default_and_render_is_configurable(tmp_path):
+    render = load_piece(make_piece(tmp_path), DEFAULTS).render
+    assert (render.frames, render.preset) == ("pipe", "medium")
+    directory = make_piece(tmp_path, '[render]\nframes = "png"\npreset = "fast"\n')
+    render = load_piece(directory, DEFAULTS).render
+    assert (render.frames, render.preset) == ("png", "fast")
+
+
+@pytest.mark.parametrize("line", ['frames = "jpg"', 'preset = "quick"', "preset = 3", "crf = 20"])
+def test_bad_render_settings_are_errors(tmp_path, line):
+    with pytest.raises(ConfigError, match="render"):
+        load_piece(make_piece(tmp_path, f"[render]\n{line}\n"), DEFAULTS)

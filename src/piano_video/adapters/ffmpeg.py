@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from piano_video.adapters import process
+from piano_video.application.ports import RawFrames
 from piano_video.domain.thumbnail import HEIGHT, WIDTH
 
 PEAK_TARGET = -1.0  # dBTP
@@ -71,14 +72,27 @@ def _place_audio(source: Path, target: Path, delay: float, duration: float) -> N
     )
 
 
-def _write(command: list[str], output: Path, cwd: Path) -> None:
-    """Run ffmpeg into a temporary file that replaces `output` only on success."""
+def _raw_input(frames: RawFrames) -> list[str]:
+    return [
+        "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", f"{frames.width}x{frames.height}",
+        "-framerate", str(frames.fps), "-i", "pipe:0",
+    ]
+
+
+def _write(command: list[str], output: Path, cwd: Path, frames: Path | RawFrames | None = None) -> None:
+    """Run ffmpeg into a temporary file that replaces `output` only on success.
+
+    `frames` being drawn are read from stdin and checked before the file is replaced.
+    """
     output.parent.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(prefix=f".{output.stem}-", suffix=output.suffix, dir=output.parent)
     os.close(handle)
     partial = Path(name).resolve()
     try:
-        process.run([*command, str(partial)], cwd=cwd)
+        streamed = frames is not None and not isinstance(frames, Path)
+        process.run([*command, str(partial)], cwd=cwd, **({"stdin": frames.fd} if streamed else {}))
+        if streamed:
+            frames.check()
         partial.chmod(0o644)
         os.replace(partial, output)
     finally:
@@ -86,24 +100,28 @@ def _write(command: list[str], output: Path, cwd: Path) -> None:
 
 
 def compose_video(
-    frames: Path, *, subtitles: Path, audio: Path, audio_delay: float, fps: int, frame_count: int,
-    output: Path, log=print,
+    frames: Path | RawFrames, *, subtitles: Path, audio: Path, audio_delay: float, fps: int, frame_count: int,
+    output: Path, preset: str, log=print,
 ) -> None:
     """Draw the text on the frames and mux them with the audio at a constant gain."""
     duration = frame_count / fps
-    placed = frames.parent / "placed.wav"
+    placed = subtitles.parent / "placed.wav"
     _place_audio(audio, placed, audio_delay, duration)
     gain = gain_for_peak(true_peak(placed))
     log(f"ganancia constante de audio: {gain:+.2f} dB")
     _write(
         [
             *_FFMPEG,
-            "-framerate", str(fps), "-pattern_type", "glob", "-i", str(frames.resolve() / "*.png"),
+            *(
+                ["-framerate", str(fps), "-pattern_type", "glob", "-i", str(frames.resolve() / "*.png")]
+                if isinstance(frames, Path)
+                else _raw_input(frames)
+            ),
             "-i", str(placed.resolve()),
             "-map", "0:v", "-map", "1:a",
             # the subtitle file is named relative to cwd, so no filter escaping is needed
             "-vf", f"format=rgb24,ass={subtitles.name},{_TO_BT709}",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-c:v", "libx264", "-preset", preset, "-crf", "18",
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
             # constant gain only: the recording's dynamics are left as played
             "-af", f"volume={gain:.2f}dB", "-c:a", "aac", "-b:a", "192k",
@@ -111,6 +129,7 @@ def compose_video(
         ],
         output,
         cwd=subtitles.parent,
+        frames=frames,
     )
 
 
@@ -125,16 +144,20 @@ def compose_still(frames: Path, *, subtitles: Path, at: float, output: Path) -> 
     )
 
 
-def compose_thumbnail(frames: Path, *, subtitles: Path, output: Path) -> None:
+def compose_thumbnail(frames: Path | RawFrames, *, subtitles: Path, output: Path) -> None:
     """The last rendered frame at thumbnail size, with the cover text, as a JPEG.
 
     At 1280x720 and this quality the file stays far below YouTube's 2 MB.
     """
-    last = sorted(frames.glob("*.png"))[-1]
+    if isinstance(frames, Path):
+        source, pick = ["-i", str(sorted(frames.glob("*.png"))[-1].resolve())], ""
+    else:
+        source, pick = _raw_input(frames), f"select=eq(n\\,{frames.count - 1}),setpts=0,"
     _write(
-        [*_FFMPEG, "-i", str(last.resolve()), "-vf",
-         f"format=rgb24,scale={WIDTH}:{HEIGHT}:flags=lanczos,ass={subtitles.name},format=yuvj420p",
+        [*_FFMPEG, *source, "-vf",
+         f"{pick}format=rgb24,scale={WIDTH}:{HEIGHT}:flags=lanczos,ass={subtitles.name},format=yuvj420p",
          "-frames:v", "1", "-update", "1", "-q:v", "2"],
         output,
         cwd=subtitles.parent,
+        frames=frames,
     )

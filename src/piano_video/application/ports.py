@@ -1,6 +1,7 @@
 """What the render use case needs from the outside world."""
 
 from collections.abc import Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -26,11 +27,27 @@ class HandMatcher(Protocol):
     def match(self, score: Path, midi: Path, notes: Sequence[Note]) -> dict[int, str]: ...
 
 
+class RawFrames(Protocol):
+    """Frames being drawn right now; they can be read only once."""
+
+    fd: int  # raw RGBA frames, in order
+    width: int
+    height: int
+    fps: int
+    count: int
+
+    def check(self) -> None: ...  # raises when the drawing failed; call after reading to the end
+
+
 class Visualizer(Protocol):
     def render(
         self, notes: Sequence[Note], pedals: Sequence[Pedal], *, style: Style, video: VideoFormat,
         preroll: float, first: int, count: int, workdir: Path,
-    ) -> Path: ...
+    ) -> Path: ...  # a folder of PNG files
+    def stream(
+        self, notes: Sequence[Note], pedals: Sequence[Pedal], *, style: Style, video: VideoFormat,
+        preroll: float, first: int, count: int, workdir: Path,
+    ) -> AbstractContextManager[RawFrames]: ...
 
 
 class TextWriter(Protocol):
@@ -40,11 +57,11 @@ class TextWriter(Protocol):
 
 class Compositor(Protocol):
     def video(
-        self, frames: Path, *, subtitles: Path, audio: Path, audio_delay: float, fps: int,
-        frame_count: int, output: Path,
+        self, frames: Path | RawFrames, *, subtitles: Path, audio: Path, audio_delay: float, fps: int,
+        frame_count: int, output: Path, preset: str,
     ) -> None: ...
     def still(self, frames: Path, *, subtitles: Path, at: float, output: Path) -> None: ...
-    def thumbnail(self, frames: Path, *, subtitles: Path, output: Path) -> None: ...
+    def thumbnail(self, frames: Path | RawFrames, *, subtitles: Path, output: Path) -> None: ...
 
 
 @dataclass(frozen=True)

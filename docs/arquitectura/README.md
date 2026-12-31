@@ -6,7 +6,7 @@
 
 | Quién | Qué hace |
 | --- | --- |
-| [MIDIVisualizer](https://github.com/kosua20/MIDIVisualizer) | Fondo, teclado, notas que caen y efectos (un PNG por cuadro) |
+| [MIDIVisualizer](https://github.com/kosua20/MIDIVisualizer) | Fondo, teclado, notas que caen y efectos (cuadros crudos; con un parche propio en `docker/`) |
 | ffmpeg + libass | Portada, crédito y tarjetas; audio; video final |
 | FluidSynth | Sintetiza el MIDI cuando no hay audio grabado |
 | partitura + Parangonar | Emparejan la partitura con la interpretación para saber la mano de cada nota |

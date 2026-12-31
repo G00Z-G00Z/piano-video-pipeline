@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +10,7 @@ from piano_video.application.render import RenderPiece
 from piano_video.domain.errors import ConfigError
 from piano_video.domain.hands import HandSection
 from piano_video.domain.notes import LEFT, RIGHT, Note
-from piano_video.domain.settings import AudioSettings, Piece, Style, VideoFormat
+from piano_video.domain.settings import AudioSettings, Piece, RenderSettings, Style, VideoFormat
 
 
 class Fake:
@@ -43,6 +45,9 @@ class Fake:
         name = "cover_frames" if kwargs["workdir"].name == "thumbnail" else "frames"
         self.calls[name] = dict(kwargs, notes=notes, pedals=pedals)
         return Path("frames")
+
+    def stream(self, notes, pedals, **kwargs):
+        return nullcontext(self.render(notes, pedals, **kwargs))
 
     def write(self, overlay, video, style, path):
         self.calls["overlay"] = overlay
@@ -203,3 +208,24 @@ def test_sections_override_every_split_but_off(tmp_path, split, expected):
     sections = (HandSection(0.0, 10.0, 100),)
     run(tmp_path, fake, score=tmp_path / "s.musicxml", split=split, sections=sections)
     assert channels(fake) == expected
+
+
+@pytest.mark.parametrize("transport", ["pipe", "png"])
+def test_the_frame_transport_setting_picks_how_frames_are_drawn(tmp_path, transport):
+    class Spy(Fake):
+        def stream(self, notes, pedals, **kwargs):
+            self.calls.setdefault("streamed", []).append(kwargs["count"])
+            return super().stream(notes, pedals, **kwargs)
+
+    fake = Spy()
+    settings = replace(piece(tmp_path), render=RenderSettings(frames=transport, preset="fast"))
+    use_case(fake)(settings, tmp_path / "out")
+    assert len(fake.calls.get("streamed", [])) == (2 if transport == "pipe" else 0)  # video and thumbnail
+    assert fake.calls["video"]["preset"] == "fast"
+
+
+def test_a_preview_never_streams(tmp_path):
+    fake = Fake()
+    fake.stream = None  # calling it would fail
+    use_case(fake)(piece(tmp_path), tmp_path / "out", at=8.0)
+    assert "still" in fake.calls
