@@ -51,6 +51,8 @@ class RenderPiece:
         """Write the video and its thumbnail, or with `at` only the PNG of the frame at that second."""
         video, style = piece.video, piece.style
         notes, pedals = self._read(piece)
+        if at is None:
+            self.tools.compositor.check(piece.render)  # before minutes of work
 
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
@@ -116,7 +118,7 @@ class RenderPiece:
             with source as frames:
                 self.tools.compositor.video(
                     frames, subtitles=subtitles, audio=wav, audio_delay=timeline.audio_delay,
-                    fps=video.fps, frame_count=timeline.frames, output=output, preset=piece.render.preset,
+                    fps=video.fps, frame_count=timeline.frames, output=output, render=piece.render,
                 )
             cover = draw_thumbnail(self.tools, self.log, piece, played, pressed, output_dir, work)
             return self._result(piece, output, timeline.duration, cover)

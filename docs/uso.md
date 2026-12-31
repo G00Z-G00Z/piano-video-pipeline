@@ -107,7 +107,7 @@ El video se genera dentro de Docker, que solo ve: la carpeta actual, la pieza, l
 
 ## Dibujar con GPU (opcional)
 
-Por defecto MIDIVisualizer dibuja por software. En Linux puede usar una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se sigue codificando con x264 en la CPU.
+Por defecto MIDIVisualizer dibuja por software. En Linux puede usar una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se codifica con x264 en la CPU, salvo que pidas [NVENC](#x264-contra-nvenc).
 
 ```bash
 piano-video setup --gpu nvidia          # o intel; crea una segunda imagen
@@ -214,11 +214,20 @@ Ballade de Burgmüller (106.88 s, 860 notas, 1080p60 con grabación y un fondo c
 
 Con PNG casi todo el tiempo se iba en comprimir los cuadros (LodePNG, dentro de MIDIVisualizer), y por eso un fondo con grano o mucho detalle tardaba mucho más: 0.97 MB por cuadro y 8 cuadros por segundo, contra 0.08 MB y 47 con el fondo de fábrica. Con la tubería MIDIVisualizer dibuja unos 170 cuadros por segundo y el límite es x264.
 
-Para ir más rápido a cambio de algo, medido en 10 s de la Ballade:
+`render.preset` cambia la velocidad de x264. En 10 s de la Ballade: `medium` 77 cuadros por segundo, 4.5 MB, SSIM 0.9906; `fast` 91, 4.5 MB, 0.9904; `veryfast` 99, 4.1 MB, 0.9889.
 
-| Codificador | Cuadros por segundo | Tamaño | SSIM |
+### x264 contra NVENC
+
+Con la tubería, lo que limita es la CPU en ffmpeg: solo poner el texto y convertir a YUV da unos 118 cuadros por segundo, x264 `medium` solo unos 94 y juntos 63-68. NVENC saca la codificación de la CPU. Ballade completa con `--gpu nvidia`, SSIM y PSNR contra la misma salida codificada sin pérdida:
+
+| Medida | `x264` (de fábrica) | `nvenc`, `cq 23` | `nvenc`, `cq 32` |
 | --- | --- | --- | --- |
-| x264 `medium` (de fábrica) | 77 | 4.5 MB | 0.9906 |
-| x264 `fast` (`render.preset`) | 91 | 4.5 MB | 0.9904 |
-| x264 `veryfast` | 99 | 4.1 MB | 0.9889 |
-| NVENC `p4`, cq 19 (no está como opción) | 125 | 12.3 MB | 0.9906 |
+| Tiempo total del `render` | 1 min 54 s | 1 min 21 s | 1 min 19 s |
+| Dibujar y codificar | 1 min 42 s (63 cuadros/s) | 1 min 8 s (94) | 1 min 7 s (96) |
+| CPU de ffmpeg (100 % = un hilo) | 744 % | 346 % | 341 % |
+| Uso de GPU / del codificador | 34 % / 0 % | 43 % / 42 % | 43 % / 42 % |
+| Video final | 54 MB | 101 MB | 51 MB |
+| SSIM | 0.9963 | 0.9960 | 0.9908 |
+| PSNR promedio (mínimo) | 50.0 dB (46.9) | 51.8 dB (49.7) | 44.5 dB (41.7) |
+
+Con `cq 23` la calidad es equivalente a la de x264. Con el mismo peso (`cq 32`) NVENC pierde detalle fino en la lluvia y el fondo.

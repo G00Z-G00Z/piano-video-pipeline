@@ -53,6 +53,7 @@ class _Text:
 
 
 class _Compositor:
+    check = staticmethod(ffmpeg.check_encoder)
     video = staticmethod(ffmpeg.compose_video)
     still = staticmethod(ffmpeg.compose_still)
     thumbnail = staticmethod(ffmpeg.compose_thumbnail)

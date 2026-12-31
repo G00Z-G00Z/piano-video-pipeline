@@ -124,7 +124,16 @@ def test_frames_go_through_a_pipe_by_default_and_render_is_configurable(tmp_path
     assert (render.frames, render.preset) == ("png", "fast")
 
 
-@pytest.mark.parametrize("line", ['frames = "jpg"', 'preset = "quick"', "preset = 3", "crf = 20"])
+@pytest.mark.parametrize("line", ['frames = "jpg"', 'preset = "quick"', "preset = 3", "crf = 20", 'encoder = "h265"', "nvenc_cq = 0",
+                                  "nvenc_cq = 52", 'nvenc_cq = "23"'])
 def test_bad_render_settings_are_errors(tmp_path, line):
     with pytest.raises(ConfigError, match="render"):
         load_piece(make_piece(tmp_path, f"[render]\n{line}\n"), DEFAULTS)
+
+
+def test_x264_is_the_default_encoder_and_nvenc_is_opt_in(tmp_path):
+    render = load_piece(make_piece(tmp_path), DEFAULTS).render
+    assert (render.encoder, render.nvenc_cq) == ("x264", 23)
+    directory = make_piece(tmp_path, '[render]\nencoder = "nvenc"\nnvenc_cq = 30\n')
+    render = load_piece(directory, DEFAULTS).render
+    assert (render.encoder, render.nvenc_cq) == ("nvenc", 30)

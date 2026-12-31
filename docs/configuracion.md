@@ -51,12 +51,16 @@ No cambian cómo se ve, solo cuánto tarda.
 [render]
 frames = "pipe"    # "pipe" o "png"
 preset = "medium"  # preset de x264
+encoder = "x264"   # "x264" o "nvenc"
+nvenc_cq = 23      # solo NVENC
 ```
 
 | Clave | Qué controla | Valores |
 | --- | --- | --- |
 | `render.frames` | Cómo llegan los cuadros de MIDIVisualizer a ffmpeg | `pipe` (de fábrica): crudos, directo y sin disco temporal. `png`: un PNG por cuadro en disco; mucho más lento, sirve para revisar cuadros |
 | `render.preset` | Preset de x264 | de `ultrafast` a `veryslow`; de fábrica `medium`. Uno más rápido ahorra tiempo y comprime menos (con el mismo CRF 18 cambian el tamaño y un poco la calidad) |
+| `render.encoder` | Quién codifica el H.264 | `x264` (de fábrica, en la CPU) o `nvenc` (en la GPU NVIDIA; pide `--gpu nvidia`). NVENC es más rápido y, a la misma calidad, el archivo pesa casi el doble ([medidas](uso.md#x264-contra-nvenc)) |
+| `render.nvenc_cq` | Calidad de NVENC | entero de 1 a 51, de fábrica 23; menor es mejor y pesa más. `render.preset` no aplica a NVENC |
 
 `preview` siempre usa PNG.
 

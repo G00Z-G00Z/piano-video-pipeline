@@ -58,6 +58,9 @@ class Fake:
     def thumbnail(self, frames, **kwargs):
         self.calls["thumbnail"] = kwargs
 
+    def check(self, render):
+        self.calls["check"] = render
+
     def video(self, frames, **kwargs):
         self.calls["video"] = kwargs
 
@@ -221,7 +224,7 @@ def test_the_frame_transport_setting_picks_how_frames_are_drawn(tmp_path, transp
     settings = replace(piece(tmp_path), render=RenderSettings(frames=transport, preset="fast"))
     use_case(fake)(settings, tmp_path / "out")
     assert len(fake.calls.get("streamed", [])) == (2 if transport == "pipe" else 0)  # video and thumbnail
-    assert fake.calls["video"]["preset"] == "fast"
+    assert fake.calls["video"]["render"] == settings.render == fake.calls["check"]
 
 
 def test_a_preview_never_streams(tmp_path):

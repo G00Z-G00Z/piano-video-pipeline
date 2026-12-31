@@ -4,10 +4,12 @@ import mido
 import pytest
 
 from piano_video.adapters import fluidsynth, process
-from piano_video.adapters.ffmpeg import gain_for_peak
+from piano_video.adapters.ffmpeg import check_encoder, gain_for_peak
 from piano_video.adapters.midi import read_midi, write_midi
 from piano_video.adapters.score import match_hands
+from piano_video.domain.errors import ConfigError
 from piano_video.domain.notes import LEFT, Note, Pedal
+from piano_video.domain.settings import RenderSettings
 
 
 def test_midi_round_trip_keeps_times_channels_and_pedal(tmp_path):
@@ -57,3 +59,14 @@ def test_a_score_that_cannot_be_read_is_a_value_error(tmp_path):
     score.write_text("<score-partwise><part>", encoding="utf-8")
     with pytest.raises(ValueError, match="no se pudo leer"):
         match_hands(score, tmp_path / "a.mid", [])
+
+
+def test_an_unavailable_nvenc_is_a_clear_configuration_error(monkeypatch):
+    def fail(command, **kwargs):
+        raise subprocess.CalledProcessError(1, command, stderr=b"Cannot load libnvidia-encode.so.1\n")
+
+    monkeypatch.setattr(process.shutil, "which", lambda _: "/usr/bin/ffmpeg")
+    monkeypatch.setattr(process.subprocess, "run", fail)
+    with pytest.raises(ConfigError, match="NVENC no está disponible.*libnvidia-encode"):
+        check_encoder(RenderSettings(encoder="nvenc"))
+    check_encoder(RenderSettings())  # x264 needs no check

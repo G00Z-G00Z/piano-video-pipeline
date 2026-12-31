@@ -8,7 +8,7 @@ from typing import Protocol
 
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.overlay import Overlay
-from piano_video.domain.settings import Style, VideoFormat
+from piano_video.domain.settings import RenderSettings, Style, VideoFormat
 from piano_video.domain.thumbnail import Cover
 
 
@@ -56,9 +56,10 @@ class TextWriter(Protocol):
 
 
 class Compositor(Protocol):
+    def check(self, render: RenderSettings) -> None: ...  # ConfigError when the encoder cannot be used
     def video(
         self, frames: Path | RawFrames, *, subtitles: Path, audio: Path, audio_delay: float, fps: int,
-        frame_count: int, output: Path, preset: str,
+        frame_count: int, output: Path, render: RenderSettings,
     ) -> None: ...
     def still(self, frames: Path, *, subtitles: Path, at: float, output: Path) -> None: ...
     def thumbnail(self, frames: Path | RawFrames, *, subtitles: Path, output: Path) -> None: ...

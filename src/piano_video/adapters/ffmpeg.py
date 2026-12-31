@@ -12,6 +12,8 @@ import numpy as np
 
 from piano_video.adapters import process
 from piano_video.application.ports import RawFrames
+from piano_video.domain.errors import ConfigError
+from piano_video.domain.settings import RenderSettings
 from piano_video.domain.thumbnail import HEIGHT, WIDTH
 
 PEAK_TARGET = -1.0  # dBTP
@@ -99,9 +101,33 @@ def _write(command: list[str], output: Path, cwd: Path, frames: Path | RawFrames
         partial.unlink(missing_ok=True)
 
 
+def _codec(render: RenderSettings) -> list[str]:
+    if render.encoder == "nvenc":
+        return [
+            "-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-profile:v", "high",
+            "-rc", "vbr", "-cq", str(render.nvenc_cq), "-b:v", "0", "-spatial-aq", "1", "-bf", "3",
+        ]
+    return ["-c:v", "libx264", "-preset", render.preset, "-crf", "18"]
+
+
+def check_encoder(render: RenderSettings) -> None:
+    """Encode a few frames, so a missing NVENC is reported before the drawing starts."""
+    if render.encoder != "nvenc":
+        return
+    try:
+        process.run([
+            *_FFMPEG, "-f", "lavfi", "-i", "color=size=256x256:duration=0.1", *_codec(render), "-f", "null", "-",
+        ])
+    except RuntimeError as error:
+        raise ConfigError(
+            'render.encoder = "nvenc": NVENC no está disponible. Necesita una GPU NVIDIA y pedirla con '
+            f'--gpu nvidia (o compose.gpu-nvidia.yaml); si no, usa render.encoder = "x264". Detalle: {error}'
+        ) from error
+
+
 def compose_video(
     frames: Path | RawFrames, *, subtitles: Path, audio: Path, audio_delay: float, fps: int, frame_count: int,
-    output: Path, preset: str, log=print,
+    output: Path, render: RenderSettings, log=print,
 ) -> None:
     """Draw the text on the frames and mux them with the audio at a constant gain."""
     duration = frame_count / fps
@@ -121,7 +147,7 @@ def compose_video(
             "-map", "0:v", "-map", "1:a",
             # the subtitle file is named relative to cwd, so no filter escaping is needed
             "-vf", f"format=rgb24,ass={subtitles.name},{_TO_BT709}",
-            "-c:v", "libx264", "-preset", preset, "-crf", "18",
+            *_codec(render),
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
             # constant gain only: the recording's dynamics are left as played
             "-af", f"volume={gain:.2f}dB", "-c:a", "aac", "-b:a", "192k",

@@ -25,6 +25,8 @@ AUDIO_SOURCES = ("synth", "file")
 HAND_SPLITS = ("auto", "pitch", "smart", "off")
 # how frames travel from MIDIVisualizer to ffmpeg: raw through a pipe, or PNG files on disk
 FRAME_TRANSPORTS = ("pipe", "png")
+# x264 runs on the CPU; nvenc on an NVIDIA card: faster, and bigger files for the same quality
+ENCODERS = ("x264", "nvenc")
 PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow")
 
 # What the timing and the text layout need from MIDIVisualizer; always written to its config.
@@ -92,6 +94,8 @@ class RenderSettings:
 
     frames: str = "pipe"  # one of FRAME_TRANSPORTS
     preset: str = "medium"  # x264: faster presets give up compression
+    encoder: str = "x264"  # one of ENCODERS
+    nvenc_cq: int = 23  # nvenc quality: lower is better and bigger
 
 
 @dataclass(frozen=True)
@@ -114,7 +118,7 @@ _CARD_KEYS = ("es_size", "en_size", "width", "box_color", "box_opacity")
 _SCHEMA = {
     "channel": ("pianist",),
     "video": ("width", "height", "fps"),
-    "render": ("frames", "preset"),
+    "render": ("frames", "preset", "encoder", "nvenc_cq"),
     "piece": ("title", "composer", "midi", "score"),
     "audio": ("source", "soundfont", "file", "offset", "scale"),
     "style": ("background", "hands", "text", "card", "visualizer"),
@@ -191,9 +195,12 @@ def _video(settings: Mapping) -> VideoFormat:
 
 def _render(settings: Mapping) -> RenderSettings:
     table = _table(settings, "render")
-    for key, allowed in (("frames", FRAME_TRANSPORTS), ("preset", PRESETS)):
+    for key, allowed in (("frames", FRAME_TRANSPORTS), ("preset", PRESETS), ("encoder", ENCODERS)):
         if key in table and table[key] not in allowed:
             raise ConfigError(f"render.{key} debe ser uno de {allowed}")
+    cq = table.get("nvenc_cq", RenderSettings.nvenc_cq)
+    if type(cq) is not int or not 1 <= cq <= 51:
+        raise ConfigError("render.nvenc_cq debe ser un entero de 1 a 51")
     return RenderSettings(**table)
 
 

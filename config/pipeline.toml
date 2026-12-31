@@ -12,6 +12,8 @@ fps = 60
 [render]
 frames = "pipe"    # "pipe": cuadros crudos directo a ffmpeg; "png": cuadros temporales en disco (más lento)
 preset = "medium"  # preset de x264; uno más rápido ahorra tiempo y comprime menos
+encoder = "x264"   # "nvenc": codifica en la GPU NVIDIA (--gpu nvidia); más rápido y archivo más grande
+nvenc_cq = 23      # calidad de NVENC, de 1 a 51: menor es mejor y pesa más
 
 [style]
 background = "../assets/backgrounds/calm.png"  # relativo a este archivo

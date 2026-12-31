@@ -60,6 +60,7 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 - **FR-009**: DEBE funcionar solo con Docker, sin GPU ni pantalla; la GPU es opcional.
 - **FR-013**: `render` DEBE pasar los cuadros de MIDIVisualizer a ffmpeg crudos y por una tubería (`render.frames = "pipe"`), sin PNG temporales, con la misma imagen que por PNG. `render.frames = "png"` conserva el camino anterior. Si el dibujo falla a medias, el MP4 anterior queda intacto.
 - **FR-014**: `render.preset` DEBE elegir el preset de x264; el de fábrica es `medium`.
+- **FR-015**: `render.encoder` DEBE elegir entre `x264` (de fábrica) y `nvenc`, con `render.nvenc_cq` para la calidad de NVENC. Si se pide `nvenc` y no está disponible, `render` DEBE fallar antes de dibujar con un mensaje que lo diga.
 
 ### Frontera "solo videos"
 
