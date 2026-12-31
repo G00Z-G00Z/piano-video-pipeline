@@ -11,7 +11,7 @@ from pathlib import Path
 
 from piano_video import arguments
 from piano_video.adapters import ffmpeg, fluidsynth
-from piano_video.adapters.ass import write_ass
+from piano_video.adapters.ass import write_ass, write_cover_ass
 from piano_video.adapters.container import mounted_paths
 from piano_video.adapters.fonts import is_installed
 from piano_video.adapters.midi import read_midi
@@ -49,11 +49,13 @@ class _Matcher:
 
 class _Text:
     write = staticmethod(write_ass)
+    write_cover = staticmethod(write_cover_ass)
 
 
 class _Compositor:
     video = staticmethod(ffmpeg.compose_video)
     still = staticmethod(ffmpeg.compose_still)
+    thumbnail = staticmethod(ffmpeg.compose_thumbnail)
 
 
 def _tools() -> Tools:
@@ -108,14 +110,17 @@ def _check(piece: Piece) -> list[str]:
         raise ConfigError(str(error)) from error
 
 
-def _require(piece: Piece) -> None:
-    if missing := missing_files(piece):
+def _require(missing: list[Path]) -> None:
+    if missing:
         raise ConfigError("\n".join(f"falta el archivo {path}{_mount_hint(path)}" for path in missing))
 
 
 def _render(piece: Piece, args, warnings: list[str]) -> dict:
     target = _absolute(args.output or Path("output") / piece.directory.name)
-    _require(piece)
+    thumbnail_only = args.command == "thumbnail"
+    # a thumbnail only needs the performance, not its audio
+    missing = missing_files(piece)
+    _require([path for path in missing if path == piece.midi] if thumbnail_only else missing)
     if message := _discarded(target):
         raise ConfigError(message)
     # found out now rather than after minutes of rendering
@@ -128,10 +133,20 @@ def _render(piece: Piece, args, warnings: list[str]) -> dict:
         warnings.append(message)
         print(f"AVISO: {message}", file=sys.stderr)
     try:
-        result = RenderPiece(_tools(), warnings=warnings)(piece, target, at=getattr(args, "at", None))
+        use_case = RenderPiece(_tools(), warnings=warnings)
+        if thumbnail_only:
+            result = use_case.thumbnail(piece, target)
+        else:
+            result = use_case(piece, target, at=getattr(args, "at", None))
     except PermissionError as error:
         raise ConfigError(_unwritable(error.filename or target)) from error
-    return {"output": str(result.path), "duration": round(result.duration, 3)}
+    report = {
+        "output": str(result.path),
+        "duration": None if result.duration is None else round(result.duration, 3),
+    }
+    if result.thumbnail:
+        report["thumbnail"] = str(result.thumbnail)
+    return report
 
 
 def _run(args, warnings: list[str]) -> dict:
@@ -172,7 +187,7 @@ def _run(args, warnings: list[str]) -> dict:
 
     if args.command == "validate":
         if args.files:
-            _require(piece)
+            _require(missing_files(piece))
         for message in _check(piece):
             warn(message)
         missing = missing_files(piece)

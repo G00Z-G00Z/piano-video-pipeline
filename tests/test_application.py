@@ -38,11 +38,19 @@ class Fake:
         return self.hands
 
     def render(self, notes, pedals, **kwargs):
-        self.calls["frames"] = dict(kwargs, notes=notes)
+        # a thumbnail draws its own short run, at its own size
+        name = "cover_frames" if kwargs["workdir"].name == "thumbnail" else "frames"
+        self.calls[name] = dict(kwargs, notes=notes, pedals=pedals)
         return Path("frames")
 
     def write(self, overlay, video, style, path):
         self.calls["overlay"] = overlay
+
+    def write_cover(self, cover, style, path):
+        self.calls["cover"] = cover
+
+    def thumbnail(self, frames, **kwargs):
+        self.calls["thumbnail"] = kwargs
 
     def video(self, frames, **kwargs):
         self.calls["video"] = kwargs
@@ -147,3 +155,40 @@ def test_the_result_carries_the_piece_and_its_warnings(tmp_path):
     assert (result.title, result.composer, result.pianist) == ("T", "C", "Ana")
     assert result.duration > 0 and result.path.suffix == ".mp4"
     assert any("no se pudo usar la partitura" in warning for warning in result.warnings)
+
+
+def use_case(fake):
+    tools = Tools(midi=fake, audio=fake, matcher=fake, visualizer=fake, text=fake, compositor=fake)
+    return RenderPiece(tools, fake.logs.append)
+
+
+def test_render_also_writes_the_thumbnail(tmp_path):
+    fake = Fake()
+    result = use_case(fake)(piece(tmp_path), tmp_path / "out")
+    assert result.thumbnail == tmp_path / "out" / f"{tmp_path.name}.jpg"
+    assert fake.calls["thumbnail"]["output"] == result.thumbnail
+    cover = fake.calls["cover"]
+    assert (cover.title, cover.composer, cover.pianist) == ("T", "C", "Ana")
+    drawn = fake.calls["cover_frames"]
+    assert drawn["count"] == 3 * 60 + 1 and drawn["first"] == 0  # not a second pass over the video
+    assert (drawn["video"].width, drawn["video"].height) == (1920, 1080)
+
+
+def test_thumbnail_draws_what_render_does_without_the_audio(tmp_path):
+    rendered, alone = Fake(), Fake()
+    use_case(rendered)(piece(tmp_path), tmp_path / "out")
+    alone.decode = alone.synthesize = None  # calling either would fail
+    result = use_case(alone).thumbnail(piece(tmp_path), tmp_path / "out")
+    assert result.path == result.thumbnail == tmp_path / "out" / f"{tmp_path.name}.jpg"
+    assert result.duration is None
+    assert "video" not in alone.calls and "frames" not in alone.calls
+    assert alone.calls["cover"] == rendered.calls["cover"]
+    one, other = rendered.calls["cover_frames"], alone.calls["cover_frames"]
+    # the recording's speed (scale 1.5 in this piece) does not reach the thumbnail
+    assert {k: v for k, v in one.items() if k != "workdir"} == {k: v for k, v in other.items() if k != "workdir"}
+
+
+def test_preview_draws_no_thumbnail(tmp_path):
+    fake = Fake()
+    result = use_case(fake)(piece(tmp_path), tmp_path / "out", at=8.0)
+    assert result.thumbnail is None and "thumbnail" not in fake.calls

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from piano_video.adapters import process
+from piano_video.domain.thumbnail import HEIGHT, WIDTH
 
 PEAK_TARGET = -1.0  # dBTP
 _FFMPEG = ["ffmpeg", "-y", "-loglevel", "error"]
@@ -119,6 +120,21 @@ def compose_still(frames: Path, *, subtitles: Path, at: float, output: Path) -> 
     _write(
         [*_FFMPEG, "-i", str(last.resolve()), "-vf", f"format=rgb24,setpts=PTS+{at:.6f}/TB,ass={subtitles.name}",
          "-frames:v", "1"],
+        output,
+        cwd=subtitles.parent,
+    )
+
+
+def compose_thumbnail(frames: Path, *, subtitles: Path, output: Path) -> None:
+    """The last rendered frame at thumbnail size, with the cover text, as a JPEG.
+
+    At 1280x720 and this quality the file stays far below YouTube's 2 MB.
+    """
+    last = sorted(frames.glob("*.png"))[-1]
+    _write(
+        [*_FFMPEG, "-i", str(last.resolve()), "-vf",
+         f"format=rgb24,scale={WIDTH}:{HEIGHT}:flags=lanczos,ass={subtitles.name},format=yuvj420p",
+         "-frames:v", "1", "-update", "1", "-q:v", "2"],
         output,
         cwd=subtitles.parent,
     )

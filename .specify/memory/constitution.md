@@ -6,7 +6,7 @@ Reglas que todo spec, plan y cambio de este repo tiene que cumplir. Las propias 
 
 ### I. El repo solo genera videos
 
-Entra la carpeta de una pieza y sale un MP4 (o un cuadro, o una validación). El pipeline no sabe nada de Drive, YouTube, correo ni n8n, y no guarda credenciales de terceros. Lo demás vive en [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts).
+Entra la carpeta de una pieza y sale un MP4 con su miniatura JPG (o solo la miniatura, un cuadro o una validación). El pipeline no sabe nada de Drive, YouTube, correo ni n8n, y no guarda credenciales de terceros. Lo demás vive en [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts).
 
 ### II. Un núcleo, dos entradas
 
@@ -40,4 +40,4 @@ Un render tarda minutos. Los errores de configuración y de archivos se detectan
 - Los specs describen el comportamiento. Si el código cambia de comportamiento, su spec cambia en el mismo commit.
 - Cada spec marca su estado (implementado, pendiente) y sus supuestos por confirmar.
 
-**Versión**: 1.0.0 | **Ratificada**: pendiente de Edu | **Última enmienda**: 2026-12-30
+**Versión**: 1.1.0 | **Ratificada**: pendiente de Edu | **Última enmienda**: 2026-12-31

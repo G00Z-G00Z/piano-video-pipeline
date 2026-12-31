@@ -4,6 +4,7 @@
 piano-video setup [--gpu nvidia|intel] [--source RUTA_O_URL]
 piano-video render   PIEZA [opciones]
 piano-video preview  PIEZA --at SEGUNDOS [opciones]
+piano-video thumbnail PIEZA [opciones]
 piano-video validate PIEZA [--files] [opciones]
 piano-video show     PIEZA [opciones]
 piano-video --version
@@ -22,7 +23,7 @@ piano-video --version
 
 Las rutas escritas en un TOML son relativas a ese archivo. Las escritas como argumento (también en `--set`) son relativas a la carpeta actual.
 
-## Opciones de `render`, `preview`, `validate` y `show`
+## Opciones de `render`, `preview`, `thumbnail`, `validate` y `show`
 
 | Opción | Clave TOML |
 | --- | --- |
@@ -41,16 +42,18 @@ Las rutas escritas en un TOML son relativas a ese archivo. Las escritas como arg
 
 Si una clave llega por `--set` y por su opción, gana la opción.
 
-Solo de `render` y `preview`:
+Solo de `render`, `preview` y `thumbnail`:
 
 | Opción | Qué hace |
 | --- | --- |
-| `--output CARPETA` | Dónde queda `<pieza>.mp4` o `preview.png` (`./output/<pieza>`) |
+| `--output CARPETA` | Dónde quedan `<pieza>.mp4`, `<pieza>.jpg` o `preview.png` (`./output/<pieza>`) |
 | `--gpu nvidia\|intel` | Dibujar con GPU (antes: `setup --gpu`) |
 
 Comunes: `--config`, `--json`, `--verbose`, `--mount CARPETA` (repetible; carpeta extra de solo lectura para rutas que un TOML nombre fuera de las conocidas).
 
 El comando del equipo monta solo: la carpeta actual, la pieza, las carpetas de cada archivo nombrado en un argumento (lectura) y la de salida (escritura). No monta `/`, `/tmp` ni carpetas del sistema: taparían las de la imagen.
+
+`render` escribe además la [miniatura](../../004-miniatura/contracts/miniatura.md) `<pieza>.jpg`; `thumbnail`, solo ella.
 
 ## Salida
 
@@ -58,7 +61,7 @@ El comando del equipo monta solo: la carpeta actual, la pieza, las carpetas de c
 - Con `--json`, stdout es un único objeto:
 
 ```json
-{"ok": true, "command": "render", "output": "/ruta/mi-vals.mp4", "duration": 66.75,
+{"ok": true, "command": "render", "output": "/ruta/mi-vals.mp4", "thumbnail": "/ruta/mi-vals.jpg", "duration": 66.75,
  "title": "...", "composer": "...", "pianist": "", "warnings": []}
 ```
 
@@ -66,7 +69,7 @@ El comando del equipo monta solo: la carpeta actual, la pieza, las carpetas de c
 {"ok": false, "command": "render", "error": "falta el archivo ...", "warnings": []}
 ```
 
-En `validate` y `show`, `output` y `duration` son `null`; `show` agrega `"settings": {...}`.
+`thumbnail` (la ruta del JPG) solo está en `render` y `thumbnail`; en este último `output` es el mismo JPG y `duration` es `null`. En `validate` y `show`, `output` y `duration` son `null`; `show` agrega `"settings": {...}`.
 
 ## Códigos de salida
 

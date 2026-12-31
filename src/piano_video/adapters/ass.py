@@ -5,6 +5,7 @@ from pathlib import Path
 from piano_video.domain.narration import FADE
 from piano_video.domain.overlay import CARD_PADDING, CREDIT_TOP, CARD_MARGIN, Overlay
 from piano_video.domain.settings import CardStyle, Style, TextStyle, VideoFormat
+from piano_video.domain.thumbnail import HEIGHT, SIDE_MARGIN, WIDTH, Cover
 
 _FORMAT = (
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, "
@@ -95,12 +96,16 @@ def build_ass(overlay: Overlay, video: VideoFormat, text: TextStyle, card: CardS
                    item.x + padding, video.width - item.x - item.width + padding, item.y + padding)
         )
 
+    return _document(video.width, video.height, styles, events)
+
+
+def _document(width: int, height: int, styles: list[str], events: list[str]) -> str:
     return "\n".join(
         [
             "[Script Info]",
             "ScriptType: v4.00+",
-            f"PlayResX: {video.width}",
-            f"PlayResY: {video.height}",
+            f"PlayResX: {width}",
+            f"PlayResY: {height}",
             "WrapStyle: 0",
             "ScaledBorderAndShadow: yes",
             "",
@@ -118,3 +123,24 @@ def build_ass(overlay: Overlay, video: VideoFormat, text: TextStyle, card: CardS
 
 def write_ass(overlay: Overlay, video: VideoFormat, style: Style, path: Path) -> None:
     path.write_text(build_ass(overlay, video, style.text, style.card), encoding="utf-8")
+
+
+def build_cover_ass(cover: Cover, text: TextStyle) -> str:
+    """The thumbnail's text: title, composer and pianist in front of the notes."""
+    ink, edge = ass_color(text.color), ass_color("#000000", 0.85)
+    styles = [_style("Cover", text.font, cover.title_size, ink, edge, edge, 1, 5, 3, 5)]
+    words = (
+        f"{escape(cover.title)}"
+        f"\\N{{\\fs{cover.composer_size}{_inline(text.accent)}}}{escape(cover.composer)}"
+    )
+    if cover.pianist:
+        words += (
+            f"\\N{{\\fs{cover.pianist_size}}} "
+            f"\\N{{{_inline(text.color)}}}Piano: {escape(cover.pianist)}"
+        )
+    events = [_event(0, 10, "Cover", f"{{\\pos({WIDTH // 2},{cover.center})}}{words}", SIDE_MARGIN, SIDE_MARGIN)]
+    return _document(WIDTH, HEIGHT, styles, events)
+
+
+def write_cover_ass(cover: Cover, style: Style, path: Path) -> None:
+    path.write_text(build_cover_ass(cover, style.text), encoding="utf-8")

@@ -28,7 +28,7 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 
 ### Historia 4: usar la imagen de Docker como comando (P1)
 
-1. **Dado** solo Docker, **cuando** corro la imagen publicada en Docker Hub montando mi carpeta, **entonces** tengo los mismos subcomandos de generación (`render`, `preview`, `validate`, `show`) y sus argumentos, sin clonar ni construir nada; `setup` y `--mount` son solo del comando instalado.
+1. **Dado** solo Docker, **cuando** corro la imagen publicada en Docker Hub montando mi carpeta, **entonces** tengo los mismos subcomandos de generación (`render`, `preview`, `thumbnail`, `validate`, `show`) y sus argumentos, sin clonar ni construir nada; `setup` y `--mount` son solo del comando instalado.
 
 ### Historia 5: fijar una versión (P2)
 
@@ -42,7 +42,7 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 
 ## Requisitos funcionales
 
-- **FR-001**: DEBE ofrecer `render`, `preview`, `validate`, `show` y `setup`, sobre **una** pieza por llamada.
+- **FR-001**: DEBE ofrecer `render`, `preview`, `thumbnail`, `validate`, `show` y `setup`, sobre **una** pieza por llamada.
 - **FR-002**: DEBE instalarse con `uv tool install` y necesitar solo Docker para generar video.
 - **FR-003**: DEBE combinar: valores de fábrica < `--config` < `piece.toml` < argumentos.
 - **FR-004**: Todo lo que se puede poner en TOML DEBE poderse poner por argumento. Los argumentos se prefieren a variables de entorno.

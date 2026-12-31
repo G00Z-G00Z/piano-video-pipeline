@@ -19,8 +19,9 @@ HELP = """uso: piano-video COMANDO ...
 Genera el video de una pieza de piano (una por llamada). No sube nada.
 
   setup [--gpu nvidia|intel] [--source RUTA_O_URL]   descarga la imagen de Docker (una vez)
-  render PIEZA [opciones]                            genera ./output/<pieza>/<pieza>.mp4
+  render PIEZA [opciones]                            genera ./output/<pieza>/<pieza>.mp4 y .jpg
   preview PIEZA --at SEGUNDOS [opciones]             guarda un cuadro como PNG
+  thumbnail PIEZA [opciones]                         genera solo la miniatura <pieza>.jpg
   validate PIEZA [--files] [opciones]                revisa la configuración
   show PIEZA [opciones]                              imprime la configuración final
   --version

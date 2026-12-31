@@ -13,8 +13,8 @@ from pathlib import Path
 from piano_video_launcher import __version__
 from piano_video_launcher.errors import LauncherError
 
-COMMANDS = ("render", "preview", "validate", "show")
-WRITING_COMMANDS = ("render", "preview")
+COMMANDS = ("render", "preview", "thumbnail", "validate", "show")
+WRITING_COMMANDS = ("render", "preview", "thumbnail")
 
 INPUT_OPTIONS = ("--config", "--midi", "--score", "--narration", "--background", "--audio")
 VALUE_OPTIONS = INPUT_OPTIONS + (

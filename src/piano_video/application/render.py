@@ -1,4 +1,4 @@
-"""Render a piece into a video, or one frame of it."""
+"""Render a piece into a video and its thumbnail, or one frame of it."""
 
 import tempfile
 from collections.abc import Callable
@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from piano_video.application.ports import Tools
+from piano_video.application.thumbnail import draw_thumbnail
 from piano_video.domain.alignment import AudioAlignment, estimate_alignment
 from piano_video.domain.errors import ConfigError
 from piano_video.domain.hands import assign_channels, release_before_restrike, single_hand
@@ -20,12 +21,13 @@ PREVIEW_WARMUP_SECONDS = 3.0
 
 @dataclass(frozen=True)
 class RenderResult:
-    path: Path  # the MP4, or the PNG of a preview
-    duration: float  # seconds of the whole video, also for a preview
+    path: Path  # the MP4, the PNG of a preview or the JPG of a thumbnail
+    duration: float | None  # seconds of the whole video, also for a preview
     title: str
     composer: str
     pianist: str
     warnings: tuple[str, ...]
+    thumbnail: Path | None = None
 
 
 class RenderPiece:
@@ -39,17 +41,17 @@ class RenderPiece:
         self.log(f"AVISO: {message}")
 
     def __call__(self, piece: Piece, output_dir: Path, at: float | None = None) -> RenderResult:
-        """Write the video, or with `at` only the PNG of the frame at that second of it."""
+        """Write the video and its thumbnail, or with `at` only the PNG of the frame at that second."""
         video, style = piece.video, piece.style
-        notes, pedals = self.tools.midi.read(piece.midi)
-        if not notes:
-            raise ValueError(f"{piece.midi} no tiene notas")
+        notes, pedals = self._read(piece)
 
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             wav = work / "audio.wav"
             alignment = self._audio(piece, notes, wav)
             notes = self._hands(piece, notes)
+            # the thumbnail stays on the MIDI clock, so it does not depend on the recording
+            played, pressed = notes, pedals
             # the renderer and the text run on the recording's speed
             scale = alignment.scale
             notes = [replace(n, onset=n.onset * scale, duration=n.duration * scale) for n in notes]
@@ -104,10 +106,29 @@ class RenderPiece:
                 frames, subtitles=subtitles, audio=wav, audio_delay=timeline.audio_delay,
                 fps=video.fps, frame_count=timeline.frames, output=output,
             )
-            return self._result(piece, output, timeline.duration)
+            cover = draw_thumbnail(self.tools, self.log, piece, played, pressed, output_dir, work)
+            return self._result(piece, output, timeline.duration, cover)
 
-    def _result(self, piece: Piece, path: Path, duration: float) -> RenderResult:
-        return RenderResult(path, duration, piece.title, piece.composer, piece.pianist, tuple(self.warnings))
+    def thumbnail(self, piece: Piece, output_dir: Path) -> RenderResult:
+        """Write only the thumbnail, the same one the video gets; the recording is not needed."""
+        notes, pedals = self._read(piece)
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = self._hands(piece, notes)
+            cover = draw_thumbnail(self.tools, self.log, piece, notes, pedals, output_dir, Path(tmp))
+        return self._result(piece, cover, None, cover)
+
+    def _read(self, piece: Piece) -> tuple[list[Note], list[Pedal]]:
+        notes, pedals = self.tools.midi.read(piece.midi)
+        if not notes:
+            raise ValueError(f"{piece.midi} no tiene notas")
+        return notes, pedals
+
+    def _result(
+        self, piece: Piece, path: Path, duration: float | None, thumbnail: Path | None = None
+    ) -> RenderResult:
+        return RenderResult(
+            path, duration, piece.title, piece.composer, piece.pianist, tuple(self.warnings), thumbnail
+        )
 
     def _audio(self, piece: Piece, notes: list[Note], wav: Path) -> AudioAlignment:
         """Write the audio as WAV and say where the MIDI falls inside it."""

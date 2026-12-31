@@ -81,7 +81,7 @@ def free_widths(pitches: Sequence[int], width: int, keys: tuple[int, int]) -> tu
     return key_edges(min(shown), width, keys)[0], width - key_edges(max(shown), width, keys)[1]
 
 
-def _lines(text: str, size: float, width: float) -> int:
+def count_lines(text: str, size: float, width: float) -> int:
     """Estimated number of lines after word wrapping."""
     per_line = max(1, int(width / (size * CHAR_WIDTH)))
     lines, used = 1, -1
@@ -120,8 +120,8 @@ def build_overlay(
             raise ValueError(f"no hay espacio para tarjetas en el lado {card.side!r}: usa el otro lado")
         inner = width - 2 * padding
         try:
-            es_lines = _lines(card.es, card_style.es_size * unit, inner)
-            en_lines = _lines(card.en, card_style.en_size * unit, inner)
+            es_lines = count_lines(card.es, card_style.es_size * unit, inner)
+            en_lines = count_lines(card.en, card_style.en_size * unit, inner)
         except ValueError as error:
             raise ValueError(
                 f"la tarjeta de {card.start} s: {error}; parte la palabra, sube style.card.width "

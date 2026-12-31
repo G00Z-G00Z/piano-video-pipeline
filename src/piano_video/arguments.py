@@ -78,10 +78,11 @@ def build_parser() -> argparse.ArgumentParser:
     validate = command("validate", "revisa la configuración")
     validate.add_argument("--files", action="store_true", help="exige la grabación (MIDI y audio)")
     command("show", "imprime la configuración final")
-    render = command("render", "genera el video")
+    render = command("render", "genera el video y la miniatura")
     preview = command("preview", "guarda un cuadro como PNG")
     preview.add_argument("--at", type=float, required=True, metavar="SEGUNDOS", help="segundo del video")
-    for sub in (render, preview):
+    thumbnail = command("thumbnail", "genera solo la miniatura (JPG)")
+    for sub in (render, preview, thumbnail):
         sub.add_argument("--output", type=Path, metavar="CARPETA", help="carpeta de salida (./output/<pieza>)")
         sub.add_argument("--gpu", choices=GPUS, help="dibujar con GPU")
     return parser

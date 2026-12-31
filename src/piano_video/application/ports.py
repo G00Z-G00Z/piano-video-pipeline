@@ -8,6 +8,7 @@ from typing import Protocol
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.overlay import Overlay
 from piano_video.domain.settings import Style, VideoFormat
+from piano_video.domain.thumbnail import Cover
 
 
 class Midi(Protocol):
@@ -34,6 +35,7 @@ class Visualizer(Protocol):
 
 class TextWriter(Protocol):
     def write(self, overlay: Overlay, video: VideoFormat, style: Style, path: Path) -> None: ...
+    def write_cover(self, cover: Cover, style: Style, path: Path) -> None: ...
 
 
 class Compositor(Protocol):
@@ -42,6 +44,7 @@ class Compositor(Protocol):
         frame_count: int, output: Path,
     ) -> None: ...
     def still(self, frames: Path, *, subtitles: Path, at: float, output: Path) -> None: ...
+    def thumbnail(self, frames: Path, *, subtitles: Path, output: Path) -> None: ...
 
 
 @dataclass(frozen=True)

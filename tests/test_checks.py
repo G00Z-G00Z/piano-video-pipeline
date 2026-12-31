@@ -52,7 +52,7 @@ def test_mount_points_are_read_without_the_system_ones(tmp_path):
     assert mounted_paths(info) == [Path("/app/my output")]
 
 
-@pytest.mark.parametrize("command", [["render"], ["preview", "--at", "1"]])
+@pytest.mark.parametrize("command", [["render"], ["preview", "--at", "1"], ["thumbnail"]])
 def test_output_that_the_container_would_discard_is_an_error(tmp_path, capsys, monkeypatch, command):
     monkeypatch.setenv("PIANO_VIDEO_CONTAINER", "1")
     write_midi(tmp_path / "a.mid", [Note(1.0, 0.5, 60, 70)], [])

@@ -1,6 +1,7 @@
-from piano_video.adapters.ass import ass_color, ass_time, build_ass, escape
+from piano_video.adapters.ass import ass_color, ass_time, build_ass, build_cover_ass, escape
 from piano_video.domain.overlay import CardBox, Credit, Overlay, TitleCard
 from piano_video.domain.settings import CardStyle, TextStyle, VideoFormat
+from piano_video.domain.thumbnail import Cover
 
 
 def document(**changes):
@@ -51,3 +52,11 @@ def test_the_card_has_a_translucent_box_and_wraps():
 
 def test_no_credit_no_event():
     assert "Credit,," not in document(credit=None)
+
+
+def test_the_cover_escapes_text_and_skips_an_empty_pianist():
+    cover = Cover("A {b}", "C", "", 150, 67, 48, 288)
+    text = build_cover_ass(cover, TextStyle())
+    assert "PlayResX: 1280" in text and "PlayResY: 720" in text
+    assert "A \\{b\\}" in text and "Piano:" not in text
+    assert "Piano: Ana" in build_cover_ass(Cover("A", "C", "Ana", 150, 67, 48, 288), TextStyle())

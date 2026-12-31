@@ -1,6 +1,8 @@
 # Especificación: miniatura automática
 
-**Carpeta**: `specs/004-miniatura` | **Creada**: 2026-12-31 | **Estado**: borrador, sin revisar por Edu; nada implementado
+**Carpeta**: `specs/004-miniatura` | **Creada**: 2026-12-31 | **Estado**: aprobada por Edu; implementada en la versión 0.4.0
+
+[Plan](plan.md) | [Tareas](tasks.md) | [Contrato](contracts/miniatura.md)
 
 **Origen**: Edu (mensajes de voz, 2026-12-31): que la miniatura sea parte del pipeline y salga sola de lo que ya genera el render: el título y el pianista al frente y las notas cayendo alrededor, de preferencia en el momento con más notas. Además, un comando para generar solo la miniatura.
 
@@ -40,7 +42,7 @@ Parte de la [CLI instalable](../002-cli-instalable/spec.md). El [video con piani
 
 - En el video, la portada desaparece antes de que entren las notas, así que la miniatura se compone: un cuadro de notas sin texto, más el título y el pianista encima.
 - El comando se llama `thumbnail`, en inglés como `render` y `preview` (Edu propuso "create miniatura o algo así").
-- Al implementar, la constitución (I) se enmienda para decir que la salida incluye la miniatura.
+- La constitución (I) dice que la salida incluye la miniatura.
 - [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts) la sube; para eso hay que publicar una versión nueva de la CLI y fijarla allá.
 
 ## Fuera de alcance
