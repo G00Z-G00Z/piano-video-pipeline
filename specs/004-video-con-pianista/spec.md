@@ -6,7 +6,7 @@
 
 Parte de la [CLI instalable](../002-cli-instalable/spec.md) y de la [carpeta de una pieza](../001-cli-de-video/contracts/carpeta-de-pieza.md). Una pieza sin cámara se sigue generando igual que hoy.
 
-**Miniatura** (Edu, mensaje de voz, 2026-12-31): en la primera versión sale sola del render que ya existe, un cuadro con el título y el pianista al frente y las notas cayendo alrededor. Se construye aparte de este spec y aquí se reutiliza. La miniatura con las manos en el piano queda para una versión posterior.
+**Miniatura** (Edu, mensajes de voz, 2026-12-31): la miniatura es parte del pipeline y de este spec. En la primera versión sale sola del render: un cuadro con el título y el pianista al frente y las notas cayendo alrededor, de preferencia en el momento con más notas. No necesita la cámara, así que se puede construir primero. La miniatura con las manos en el piano queda para una versión posterior.
 
 ## Cómo se ve
 
@@ -38,7 +38,9 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 
 ### Historia 2: la miniatura (P1)
 
-1. **Dado** `render` de una pieza con cámara, **entonces** además del video queda la misma miniatura automática que en una pieza sin cámara (título, pianista y notas cayendo), sin pasos extra.
+1. **Dado** `render` de cualquier pieza, con o sin cámara, **entonces** junto al video queda `<pieza>.jpg` con el título y el pianista al frente y las notas cayendo alrededor, sin pasos extra.
+2. **Dado** el MIDI de la pieza, **entonces** el cuadro de fondo es el del momento con más notas en pantalla.
+3. **Dado** que ese momento no se puede calcular, **entonces** usa cualquier otro cuadro con notas y la miniatura sale igual.
 
 ### Historia 3: ajustar la composición (P2)
 
@@ -66,10 +68,10 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 - **FR-002**: DEBE sincronizar la cámara con el MIDI de forma automática, con una desviación de 50 ms o menos, y permitir fijar el desfase a mano.
 - **FR-003**: DEBE usar como sonido la grabación de la pieza o el sintetizado; el micrófono de la cámara sirve para sincronizar, y solo se oye si se pide.
 - **FR-004**: DEBE conservar la portada, el crédito y las tarjetas de narración sin taparme las manos ni las notas.
-- **FR-005**: `render` DEBE generar el video y la miniatura, reutilizando la miniatura automática del render.
-- **FR-006**: Este spec NO DEBE crear una segunda forma de hacer miniaturas en esta versión.
+- **FR-005**: `render` DEBE generar el video y la miniatura de toda pieza, sin pedir nada más.
+- **FR-006**: La miniatura DEBE ser JPG de 1280×720 y de menos de 2 MB (los límites que usa `upload`), y DEBERÍA tomar de fondo el momento del MIDI con más notas.
 - **FR-007**: Las notas DEBEN dibujarse con MIDIVisualizer y la composición hacerse con ffmpeg y libass (constitución, III).
-- **FR-008**: `--json` DEBE incluir la ruta de la miniatura, igual que sin cámara.
+- **FR-008**: `--json` DEBE incluir la ruta de la miniatura.
 - **FR-009**: Ningún video ni foto de Edu DEBE entrar a git; `.gitignore` DEBE cubrir también los formatos de teléfono (`.mov`).
 
 ## Criterios de éxito
@@ -83,7 +85,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 - "Algunas notas cayendo en una zona" son todas las notas de la pieza, dentro de un área de la pantalla.
 - La cámara es el teléfono, fijo, en horizontal y en una sola toma continua.
 - El archivo de la cámara lo nombra `piece.toml`, como el MIDI y el audio.
-- La miniatura automática se implementa antes que este spec; su formato y tamaño se definen ahí.
+- Al implementar, la constitución (I) se enmienda para decir que la salida incluye la miniatura.
 
 ## Por confirmar
 
