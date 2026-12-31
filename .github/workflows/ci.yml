@@ -47,6 +47,7 @@ jobs:
           ' > pieces/ci-smoke/recording.mid
           docker compose run --rm pipeline render pieces/ci-smoke
           test -s output/ci-smoke/ci-smoke.mp4
+          test -s output/ci-smoke/ci-smoke.jpg
       - name: The image on its own, as a command
         run: |
           work=$(mktemp -d)
@@ -57,6 +58,7 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" -v "$work:$work" -w "$work" \
             "$image" render "mi vals"
           test -s "$work/output/mi vals/mi vals.mp4"
+          test -s "$work/output/mi vals/mi vals.jpg"
       - uses: astral-sh/setup-uv@v6
       - name: Installed command, from a folder outside the repo
         run: |
@@ -85,6 +87,17 @@ jobs:
           assert report["ok"] and report["duration"] > 0 and report["title"] == "Smoke", report
           assert report["output"] == os.path.abspath("output/mi vals/mi vals.mp4"), report
           assert os.path.getsize(report["output"]) > 0
+          assert report["thumbnail"] == os.path.abspath("output/mi vals/mi vals.jpg"), report
+          assert 0 < os.path.getsize(report["thumbnail"]) < 2_000_000
+          '
+          # the thumbnail alone is the one render wrote
+          piano-video thumbnail "mi vals" --title Smoke --composer CI --midi take.mid \
+            --config channel/canal.toml --output alone --json > thumbnail.json
+          cmp "output/mi vals/mi vals.jpg" "alone/mi vals.jpg"
+          python3 -c '
+          import json, os
+          report = json.load(open("thumbnail.json"))
+          assert report["ok"] and report["output"] == report["thumbnail"] == os.path.abspath("alone/mi vals.jpg"), report
           '
           code=0
           piano-video validate nada --json > error.json || code=$?

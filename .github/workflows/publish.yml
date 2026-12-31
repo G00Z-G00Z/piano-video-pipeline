@@ -53,6 +53,7 @@ jobs:
             render smoke --title Smoke --composer CI --midi "$work/smoke/take.mid" \
             --width 640 --height 360 --fps 15
           test -s "$work/output/smoke/smoke.mp4"
+          test -s "$work/output/smoke/smoke.jpg"
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
