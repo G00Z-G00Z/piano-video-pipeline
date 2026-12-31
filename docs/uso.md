@@ -2,7 +2,7 @@
 
 [← Documentación](README.md)
 
-`piano-video` recibe la carpeta de una pieza (tu MIDI, tu audio y un `piece.toml`) y genera un video MP4: **una pieza por llamada**. No sube nada a ningún lado.
+`piano-video` recibe la carpeta de una pieza (tu MIDI, tu audio y un `piece.toml`) y genera un video MP4 y su miniatura JPG: **una pieza por llamada**. No sube nada a ningún lado.
 
 ## Instalar
 
@@ -18,13 +18,13 @@ piano-video setup        # descarga la imagen de Docker; la primera vez tarda un
 Para fijar una versión (comando e imagen quedan iguales), instala la etiqueta:
 
 ```bash
-uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline@v0.3.0#subdirectory=launcher"
+uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline@v0.4.0#subdirectory=launcher"
 piano-video setup
 ```
 
 Con la versión fija, `uv tool upgrade` no cambia de versión: para pasar a otra, repite `uv tool install --force` con la etiqueta nueva y `piano-video setup`.
 
-`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.3.0`, o `--source` con la carpeta de un clon.
+`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.4.0`, o `--source` con la carpeta de un clon.
 
 ## Ejemplos
 
@@ -44,7 +44,8 @@ file = "recording.mp3"
 ```bash
 piano-video validate mi-vals --files     # revisa configuración y archivos
 piano-video preview mi-vals --at 20      # un cuadro: output/mi-vals/preview.png
-piano-video render mi-vals               # output/mi-vals/mi-vals.mp4
+piano-video render mi-vals               # output/mi-vals/mi-vals.mp4 y mi-vals.jpg
+piano-video thumbnail mi-vals            # solo la miniatura
 piano-video show mi-vals                 # la configuración final, en JSON
 ```
 
@@ -73,6 +74,16 @@ Opcional en la carpeta:
 - **Narración:** tarjetas de texto en `narration.toml` ([formato](configuracion.md#narración)).
 
 Para varios videos, llama el comando varias veces.
+
+## Miniatura
+
+`render` deja junto al video `<pieza>.jpg` (1280×720, menos de 2 MB): el título, el compositor y el pianista sobre el momento de la pieza con más notas en pantalla. Para generar solo esa imagen:
+
+```bash
+piano-video thumbnail mi-vals            # output/mi-vals/mi-vals.jpg
+```
+
+Acepta los mismos argumentos que `render` (`--title`, `--pianist`, `--font`, `--left-color`, `--background`, `--output`…) y con los mismos da la misma imagen. Solo necesita el MIDI, no el audio.
 
 ## Usar la imagen de Docker directamente
 
@@ -113,7 +124,7 @@ Si OpenGL terminara dibujando por software, el comando falla en vez de seguir le
 Con `--json`, stdout es un solo objeto y todo lo demás va a stderr:
 
 ```json
-{"ok": true, "command": "render", "output": "/ruta/mi-vals.mp4", "duration": 66.75,
+{"ok": true, "command": "render", "output": "/ruta/mi-vals.mp4", "thumbnail": "/ruta/mi-vals.jpg", "duration": 66.75,
  "title": "Vals", "composer": "Chopin", "pianist": "", "warnings": []}
 ```
 

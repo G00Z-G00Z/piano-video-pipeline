@@ -19,10 +19,22 @@ flowchart TD
     ASS --> MV["MidiVisualizer: MIDI con canales + config, un PNG por cuadro"]
     MV --> F{"render o preview"}
     F -->|render| V["ffmpeg: audio colocado, ganancia constante, texto, BT.709, MP4"]
+    V --> T2["miniatura (ver abajo)"]
     F -->|preview| S["ffmpeg: último cuadro + texto, PNG"]
 ```
 
 `preview` solo pide a MIDIVisualizer los 3 s anteriores al cuadro, para que los efectos se vean como en el video.
+
+## Miniatura
+
+```mermaid
+flowchart LR
+    N["notas con manos, reloj del MIDI"] --> B["thumbnail.busiest_time: momento con más notas"]
+    B --> MV["MidiVisualizer: 3 s a 1080p hasta ese momento"]
+    MV --> J["ffmpeg: último cuadro a 1280×720 + portada ASS, JPG"]
+```
+
+La usan `render` (al terminar el video) y `thumbnail` (sola, sin preparar el audio). Como no usa la escala de la grabación, los dos dan la misma imagen.
 
 ## Relojes
 

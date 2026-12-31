@@ -1,6 +1,6 @@
 # piano-video-pipeline
 
-Grabo una pieza en mi piano digital y este repo arma el video a partir del MIDI: notas que caen sobre un teclado, mi audio grabado (o sintetizado) y texto en español con subtítulos en inglés. Yo solo reviso el guion y el video, y se publica en [mi canal de YouTube](https://www.youtube.com/@EduardoGomez-fr5fd).
+Grabo una pieza en mi piano digital y este repo arma el video a partir del MIDI: notas que caen sobre un teclado, mi audio grabado (o sintetizado) y texto en español con subtítulos en inglés. También saca la miniatura. Yo solo reviso el guion y el video, y se publica en [mi canal de YouTube](https://www.youtube.com/@EduardoGomez-fr5fd).
 
 Es mi portafolio de piano y, a la vez, un proyecto para demostrar que un canal de YouTube se puede automatizar. Está pensado para que otras personas lo puedan usar con sus propias carpetas, cuentas y configuración.
 
@@ -14,6 +14,7 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 | --- | --- |
 | Configuración y validación (`piano-video`) | Funciona |
 | Render del video en Docker | Funciona (prueba de concepto) |
+| Miniatura automática | Funciona; falta verla con una grabación real |
 | CLI instalable (fase 1) | Funciona; falta probarla con GPU |
 | Drive y YouTube (fase 2, [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts)) | Subida con confirmación; lo demás especificado |
 
@@ -26,10 +27,11 @@ uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline#subdirect
 piano-video setup                        # una vez
 piano-video validate mi-vals --files     # revisa la configuración y los archivos
 piano-video preview mi-vals --at 20      # un cuadro: output/mi-vals/preview.png
-piano-video render mi-vals               # output/mi-vals/mi-vals.mp4
+piano-video render mi-vals               # output/mi-vals/mi-vals.mp4 y .jpg (miniatura)
+piano-video thumbnail mi-vals            # solo la miniatura
 ```
 
-También se puede usar la imagen publicada directamente con `docker run`: ver [Docker](docs/docker.md). Para fijar una versión, instala la etiqueta `@v0.3.0` ([cómo](docs/uso.md#instalar)).
+También se puede usar la imagen publicada directamente con `docker run`: ver [Docker](docs/docker.md). Para fijar una versión, instala la etiqueta `@v0.4.0` ([cómo](docs/uso.md#instalar)).
 
 Una pieza es una carpeta con tu MIDI, tu audio y un `piece.toml` corto, en cualquier lugar. Para trabajar en el código se usa [Docker Compose desde el clon](docs/uso.md#desde-el-clon-desarrollo).
 

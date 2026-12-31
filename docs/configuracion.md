@@ -149,6 +149,10 @@ color-major = [1.0, 0.8, 0.2]         # teclas blancas de la mano derecha
 - **Crédito:** `Piano: <nombre>` pequeño en una esquina superior, fuera de las teclas que toca la pieza. Si no cabe en ninguna, se omite con un aviso.
 - **Narración:** ver abajo.
 
+## Miniatura
+
+El título, el compositor y `Piano: <nombre>` (si hay pianista) se ponen sobre el momento con más notas en pantalla. No tiene claves propias: usa `style.text` (fuente y colores) y sus tamaños, aumentados para leerse en un teléfono (el título 1.5 veces; un título largo se reduce hasta caber en 3 líneas). Las notas, colores, manos y fondo son los del video. Siempre mide 1280×720, aunque el video tenga otro tamaño. Detalle en el [spec](../specs/004-miniatura/spec.md).
+
 ## Narración
 
 Si la carpeta de la pieza tiene `narration.toml`, se muestran tarjetas con texto en español y el inglés debajo.
@@ -183,6 +187,7 @@ piano-video --version
 | `validate [--files]` | Revisa configuración, narración, fuente y MIDI. Sin `--files`, una grabación que falta solo se avisa como no revisada; con `--files` es un error |
 | `show` | Imprime la configuración final en JSON |
 | `preview --at SEGUNDOS` | Guarda `preview.png`: las notas y el texto como se ven en ese segundo del video |
-| `render` | Genera `<pieza>.mp4` |
+| `render` | Genera `<pieza>.mp4` y la miniatura `<pieza>.jpg` |
+| `thumbnail` | Genera solo `<pieza>.jpg`; necesita el MIDI, no el audio |
 
-`render` y `preview` aceptan además `--output CARPETA` y `--gpu nvidia|intel`. Todos aceptan `--json`, `--verbose` y `--mount CARPETA`. Instalación y ejemplos: [Cómo usarlo](uso.md).
+`render`, `preview` y `thumbnail` aceptan además `--output CARPETA` y `--gpu nvidia|intel`. Todos aceptan `--json`, `--verbose` y `--mount CARPETA`. Instalación y ejemplos: [Cómo usarlo](uso.md).

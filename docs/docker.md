@@ -25,7 +25,7 @@ Está en Docker Hub: [`g00zg00z/piano-video`](https://hub.docker.com/r/g00zg00z/
 Sin `uv`, la imagen es la misma CLI: recibe los [mismos subcomandos y argumentos](uso.md#ejemplos).
 
 ```bash
-alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" g00zg00z/piano-video:0.3.0'
+alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" g00zg00z/piano-video:0.4.0'
 piano-video render mi-vals
 ```
 
@@ -52,7 +52,7 @@ lib=/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.$driver
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
   --gpus all -e PIANO_VIDEO_VGL_DEVICE=egl -e NVIDIA_DRIVER_CAPABILITIES=all \
   --mount "type=bind,source=$lib,target=$lib,readonly" \
-  g00zg00z/piano-video:0.3.0-gpu render mi-vals
+  g00zg00z/piano-video:0.4.0-gpu render mi-vals
 ```
 
 El `--mount` de `libnvidia-gpucomp.so` es porque algunas versiones del toolkit no montan esa librería.
@@ -65,7 +65,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
   --group-add "$(getent group video | cut -d: -f3)" \
   --group-add "$(getent group render | cut -d: -f3)" \
   -e PIANO_VIDEO_VGL_DEVICE=/dev/dri/card1 \
-  g00zg00z/piano-video:0.3.0-gpu render mi-vals
+  g00zg00z/piano-video:0.4.0-gpu render mi-vals
 ```
 
 ## La imagen por dentro
@@ -85,7 +85,7 @@ Para el comando instalado:
 
 ```bash
 piano-video setup --source .                                        # desde un clon
-piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.3.0
+piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.4.0
 ```
 
 A mano (`--target runtime` o `gpu`):
@@ -110,7 +110,7 @@ HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose run --rm pipeline render piec
 
 ## Publicar una versión
 
-El workflow [`publish.yml`](../.github/workflows/publish.yml) construye `runtime` y `gpu`, genera un video de prueba con `runtime` y publica `X.Y.Z`, `X.Y.Z-gpu`, `latest` y `latest-gpu`. Solo publica desde una etiqueta `vX.Y.Z` que coincida con la versión del código.
+El workflow [`publish.yml`](../.github/workflows/publish.yml) construye `runtime` y `gpu`, genera un video de prueba con su miniatura con `runtime` y publica `X.Y.Z`, `X.Y.Z-gpu`, `latest` y `latest-gpu`. Solo publica desde una etiqueta `vX.Y.Z` que coincida con la versión del código.
 
 La versión está en dos archivos: [`pyproject.toml`](../pyproject.toml) (la imagen) y [`launcher/src/piano_video_launcher/__init__.py`](../launcher/src/piano_video_launcher/__init__.py) (el comando). Una prueba y el workflow fallan si difieren. Para publicar:
 

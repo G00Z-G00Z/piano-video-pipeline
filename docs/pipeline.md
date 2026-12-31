@@ -2,7 +2,7 @@
 
 [← Documentación](README.md)
 
-Este es el diseño. Hoy existen la validación de la configuración y el render (pasos 4 a 7, [más abajo](#render)).
+Este es el diseño. Hoy existen la validación de la configuración, el render y la miniatura (pasos 4 a 7, [más abajo](#render)).
 
 | Paso | Entrada | Salida | Fase 1 (desde el repo) | Fase 2 (automático) |
 | --- | --- | --- | --- | --- |
@@ -12,11 +12,11 @@ Este es el diseño. Hoy existen la validación de la configuración y el render 
 | 4. Manos | Partitura MusicXML (opcional) + MIDI | Mano de cada nota | Parangonar | Igual |
 | 5. Audio | MIDI + soundfont, o audio grabado | `.wav` | FluidSynth, o ffmpeg + [alineación](#audio) | Igual |
 | 6. Notas | MIDI + fondo + opciones | Un PNG por cuadro | MIDIVisualizer | Igual |
-| 7. Video | Cuadros, texto, audio | `.mp4` | ffmpeg + libass | Igual |
+| 7. Video y miniatura | Cuadros, texto, audio | `.mp4` y `.jpg` | ffmpeg + libass | Igual |
 | 8. Revisar | `.mp4` | Aprobación o cambios | Yo, en el archivo generado | Por correo |
 | 9. Publicar | Video aprobado | Video en YouTube | [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts) | n8n |
 
-Los pasos 4 a 7 corren en el [contenedor](docker.md). Este repo llega hasta el paso 7; la miniatura todavía no existe y la subida vive en piano-video-scripts.
+Los pasos 4 a 7 corren en el [contenedor](docker.md). Este repo llega hasta el paso 7; la subida vive en piano-video-scripts.
 
 ## Principio de diseño
 
@@ -36,6 +36,8 @@ piano-video render mi-pieza
 4. **Texto:** se escribe un archivo de subtítulos ASS con la portada, el crédito y las tarjetas.
 5. **Dibujo:** MIDIVisualizer corre sin pantalla y escribe el fondo, el teclado, las notas y los efectos como PNG. Si una tecla se repite, se suelta 30 ms antes para que se vean los dos golpes.
 6. **Composición:** ffmpeg pone el texto sobre los cuadros, coloca y mide el audio y codifica.
+
+7. **Miniatura:** `<pieza>.jpg`, el momento con más notas en pantalla con el título y el pianista al frente. `piano-video thumbnail` genera solo esto ([cómo](uso.md#miniatura)).
 
 `preview --at SEGUNDOS` hace lo mismo para un solo cuadro (dibuja los 3 s anteriores para que los efectos se vean iguales).
 

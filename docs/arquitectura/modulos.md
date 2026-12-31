@@ -15,6 +15,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `timeline` | Tiempo de caída, `preroll`, retraso del audio y duración |
 | `alignment` | Dónde cae el MIDI dentro de una grabación |
 | `overlay` | Posición de portada, crédito y tarjetas, fuera de las teclas que se tocan |
+| `thumbnail` | Momento de la miniatura y tamaño de su texto |
 | `visualizer` | Las opciones válidas de MIDIVisualizer 7.3 y sus tipos |
 | `output` | Si la salida queda en una carpeta montada |
 | `errors` | `ConfigError`, `MissingFile` |
@@ -23,7 +24,8 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| `render` | `RenderPiece`: el caso de uso, para el video completo y para `preview`; devuelve `RenderResult` |
+| `render` | `RenderPiece`: el caso de uso, para el video completo, `preview` y la miniatura; devuelve `RenderResult` |
+| `thumbnail` | Dibujar y componer la miniatura |
 | `check` | Revisar antes de dibujar: MIDI sin notas, texto que no cabe |
 | `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor` |
 
@@ -35,7 +37,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `midi` | Leer la interpretación y escribir el MIDI que carga MIDIVisualizer (`mido`) |
 | `score` | Emparejar partitura e interpretación (`partitura`, `parangonar`) |
 | `fluidsynth` | Sintetizar |
-| `ffmpeg` | Decodificar, colocar el audio, medir el pico, componer video o cuadro |
+| `ffmpeg` | Decodificar, colocar el audio, medir el pico, componer video, cuadro o miniatura |
 | `midivisualizer` | Generar su configuración y ejecutarlo sin pantalla |
 | `virtualgl` | GPU opcional: `vglrun`, entorno y comprobación del renderizador |
 | `ass` | Escribir el archivo de subtítulos, escapando el texto del usuario |
@@ -62,6 +64,7 @@ En [`tests/`](../../tests/); se corren con `docker compose run --rm --build test
 | Archivo | Qué cubre |
 | --- | --- |
 | `test_timeline.py`, `test_hands.py`, `test_narration.py`, `test_overlay.py` | Reglas del dominio |
+| `test_thumbnail.py` | Momento y tamaño del texto de la miniatura |
 | `test_alignment.py` | Estimación con audio sintético |
 | `test_config.py` | Capas y errores de configuración |
 | `test_ass.py` | Texto, escapes y tiempos del archivo ASS |
