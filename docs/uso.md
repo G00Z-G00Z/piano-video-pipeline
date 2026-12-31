@@ -63,6 +63,21 @@ Opcional en la carpeta:
 
 Para varios videos, llama el comando varias veces.
 
+## Usar la imagen de Docker directamente
+
+Sin `uv`, la imagen de Docker Hub es la misma CLI. Cambia `<usuario>` por el usuario de Docker Hub donde se publica:
+
+```bash
+alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" <usuario>/piano-video'
+piano-video render mi-vals
+```
+
+El contenedor solo ve la carpeta actual: deja ahí la pieza y todo lo que nombres, o agrega otro `-v /ruta:/ruta:ro`. Con esta forma no existe `setup` ni `--mount`, y `--gpu` se cambia por las opciones de Docker de [`compose.gpu-nvidia.yaml`](../compose.gpu-nvidia.yaml) o [`compose.gpu-intel.yaml`](../compose.gpu-intel.yaml) sobre la etiqueta `latest-gpu`. La imagen es solo para `linux/amd64`.
+
+### Publicar la imagen
+
+El workflow [`publish.yml`](../.github/workflows/publish.yml) construye, genera un video de prueba y publica `<versión>`, `latest` y sus variantes `-gpu`. Necesita dos secretos en el repo de GitHub (*Settings → Secrets and variables → Actions*): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (un [token de acceso](https://docs.docker.com/security/for-developers/access-tokens/) con permiso de lectura y escritura). Se corre a mano desde *Actions → Publish Docker image → Run workflow*, o al subir una etiqueta `v<versión>`.
+
 ## Configurar
 
 De menor a mayor prioridad: valores de fábrica, `--config tu-canal.toml`, `piece.toml` y argumentos. Todas las claves y sus argumentos están en [Configuración](configuracion.md). Un `canal.toml` típico:

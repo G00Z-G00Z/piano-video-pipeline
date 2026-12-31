@@ -20,13 +20,19 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=midivisualizer /build/MIDIVisualizer /usr/local/bin/MIDIVisualizer
+COPY --from=midivisualizer /src/LICENSE /usr/share/doc/midivisualizer/LICENSE
 COPY --from=ghcr.io/astral-sh/uv:0.7.8 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv
+
+LABEL org.opencontainers.image.title="piano-video" \
+      org.opencontainers.image.description="Turn a piano MIDI recording into a video" \
+      org.opencontainers.image.source="https://github.com/G00Z-G00Z/piano-video-pipeline" \
+      org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY README.md ./
+COPY README.md LICENSE ./
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 COPY assets ./assets

@@ -16,6 +16,14 @@
 - [x] T007 [US1] CI: instalar con `uv` y generar un video con carpetas fuera del repo
 - [x] T008 [US1] Documentar en `docs/uso.md` y el README
 
+## Imagen publicada
+
+- [x] T009 [US4] Licencias y etiquetas OCI en la imagen
+- [x] T010 [US4] Workflow de publicación y prueba de la imagen con `docker run` en el CI
+- [x] T011 [US4] Documentar el uso con `docker run`
+- [ ] T012 [US4] Primera publicación (faltan los secretos de Docker Hub en el repo, Edu)
+- [ ] T013 [US1] Que `setup` descargue la imagen publicada en lugar de construirla
+
 ## Sin verificar
 
 El CI cubre la imagen completa y el render con el comando instalado. `--gpu` solo tiene pruebas de los argumentos de Docker: falta probarlo en un equipo con GPU NVIDIA e Intel.

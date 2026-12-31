@@ -26,6 +26,10 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 1. **Dado** `--json`, **entonces** stdout es un solo objeto JSON (éxito o error) y todo lo demás va a stderr.
 2. **Dado** cualquier error, **entonces** el código de salida lo distingue y no aparece un traceback (salvo con `--verbose`).
 
+### Historia 4: usar la imagen de Docker como comando (P1)
+
+1. **Dado** solo Docker, **cuando** corro la imagen publicada en Docker Hub montando mi carpeta, **entonces** tengo los mismos subcomandos y argumentos que `piano-video`, sin clonar ni construir nada.
+
 ### Casos límite
 
 - Ruta con espacios o enlaces simbólicos: funciona.
@@ -43,7 +47,9 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 - **FR-007**: DEBE dibujar con GPU con `--gpu nvidia|intel`, sin editar archivos, y fallar si terminara dibujando por software.
 - **FR-008**: DEBE terminar con 0 (bien), 1 (falló la generación) o 2 (argumentos, configuración o archivos mal), y decir qué hacer.
 - **FR-009**: `--json` DEBE dar ruta, duración, título, compositor, pianista y avisos.
-- **FR-010**: NO DEBE subir nada ni guardar credenciales.
+- **FR-010**: NO DEBE subir videos ni guardar credenciales.
+- **FR-011**: La imagen DEBE publicarse en Docker Hub desde GitHub Actions, con las etiquetas `<versión>` y `latest` (y `-gpu` para la de GPU), solo si antes genera un video.
+- **FR-012**: La imagen publicada DEBE incluir las licencias del código y de MIDIVisualizer.
 
 ## Criterios de éxito
 
@@ -54,4 +60,5 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 ## Decidido
 
 - "Instalable" es un comando en Python, sin dependencias, que corre la imagen de Docker.
-- La imagen se construye en el equipo con `setup`, desde GitHub. No se publica en ningún registro.
+- La imagen se publica en Docker Hub (2026-12-31). Para `linux/amd64`.
+- `setup` la sigue construyendo desde GitHub hasta que exista la primera publicación.

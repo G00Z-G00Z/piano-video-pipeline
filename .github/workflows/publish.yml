@@ -1,0 +1,57 @@
+name: Publish Docker image
+
+# Publishes the video CLI to Docker Hub. Needs the repository secrets
+# DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (an access token with read and write).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/piano-video
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the version and check it against the tag
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          docker build --target runtime --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" .
+          docker build --target gpu --tag "$IMAGE:$VERSION-gpu" --tag "$IMAGE:latest-gpu" .
+      - name: Render a tiny video with the image before publishing it
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/smoke"
+          docker run --rm --entrypoint python "$IMAGE:$VERSION" -c '
+          import sys, mido
+          midi = mido.MidiFile()
+          track = midi.add_track()
+          for note in (60, 64, 48, 67):
+              track.append(mido.Message("note_on", note=note, velocity=80, time=0))
+              track.append(mido.Message("note_off", note=note, time=480))
+          midi.save(file=sys.stdout.buffer)
+          ' > "$work/smoke/take.mid"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$work:$work" -w "$work" "$IMAGE:$VERSION" \
+            render smoke --title Smoke --composer CI --midi "$work/smoke/take.mid" \
+            --width 640 --height 360 --fps 15
+          test -s "$work/output/smoke/smoke.mp4"
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Push
+        run: |
+          for tag in "$VERSION" "$VERSION-gpu" latest latest-gpu; do
+            docker push "$IMAGE:$tag"
+          done

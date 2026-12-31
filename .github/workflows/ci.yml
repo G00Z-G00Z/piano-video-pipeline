@@ -47,6 +47,16 @@ jobs:
           ' > pieces/ci-smoke/recording.mid
           docker compose run --rm pipeline render pieces/ci-smoke
           test -s output/ci-smoke/ci-smoke.mp4
+      - name: The image on its own, as a command
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/mi vals"
+          cp pieces/ci-smoke/* "$work/mi vals/"
+          docker compose build
+          image=$(docker compose config --images | head -n1)
+          docker run --rm --user "$(id -u):$(id -g)" -v "$work:$work" -w "$work" \
+            "$image" render "mi vals"
+          test -s "$work/output/mi vals/mi vals.mp4"
       - uses: astral-sh/setup-uv@v6
       - name: Installed command, from a folder outside the repo
         run: |
