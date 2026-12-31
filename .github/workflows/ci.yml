@@ -47,3 +47,36 @@ jobs:
           ' > pieces/ci-smoke/recording.mid
           docker compose run --rm pipeline render pieces/ci-smoke
           test -s output/ci-smoke/ci-smoke.mp4
+      - uses: astral-sh/setup-uv@v6
+      - name: Installed command, from a folder outside the repo
+        run: |
+          uv tool install ./launcher
+          export PATH="$(uv tool dir --bin):$PATH"
+          version=$(piano-video --version | cut -d' ' -f2)
+          piano-video setup --source .
+          work=$(mktemp -d)
+          cd "$work"
+          mkdir -p "mi vals" channel
+          printf '[video]\nwidth = 640\nheight = 360\nfps = 15\n' > channel/canal.toml
+          docker run --rm --entrypoint python "piano-video-pipeline:$version" -c '
+          import sys, mido
+          midi = mido.MidiFile()
+          track = midi.add_track()
+          for note in (60, 64, 48, 67):
+              track.append(mido.Message("note_on", note=note, velocity=80, time=0))
+              track.append(mido.Message("note_off", note=note, time=480))
+          midi.save(file=sys.stdout.buffer)
+          ' > take.mid
+          piano-video render "mi vals" --title Smoke --composer CI --midi take.mid \
+            --config channel/canal.toml --json > report.json
+          python3 -c '
+          import json, os
+          report = json.load(open("report.json"))
+          assert report["ok"] and report["duration"] > 0 and report["title"] == "Smoke", report
+          assert report["output"] == os.path.abspath("output/mi vals/mi vals.mp4"), report
+          assert os.path.getsize(report["output"]) > 0
+          '
+          code=0
+          piano-video validate nada --json > error.json || code=$?
+          test "$code" -eq 2
+          python3 -c 'import json; assert json.load(open("error.json"))["ok"] is False'
