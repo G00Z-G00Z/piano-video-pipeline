@@ -31,9 +31,9 @@ flowchart TD
 
 ```text
 src/piano_video/
-  domain/        settings, narration, notes, hands, timeline, alignment, overlay, errors
-  application/   render, ports
-  adapters/      toml_config, midi, score, ffmpeg, fluidsynth, midivisualizer, ass, process
+  domain/        settings, visualizer, narration, notes, hands, timeline, alignment, overlay, output, errors
+  application/   render, check, ports
+  adapters/      toml_config, midi, score, ffmpeg, fluidsynth, midivisualizer, virtualgl, ass, fonts, container, process
   arguments.py, cli.py
 launcher/        el comando instalado con uv
 config/          valores por defecto del canal

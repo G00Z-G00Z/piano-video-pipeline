@@ -24,6 +24,17 @@
 - [x] T012 [US4] Primera publicación
 - [x] T013 [US1] Que `setup` descargue la imagen publicada en lugar de construirla
 
+## Versiones y documentación
+
+- [x] T014 [US5] Versión 0.3.0 en dos archivos, con prueba de que coinciden (FR-013)
+- [x] T015 [US5] `publish.yml` publica solo desde la etiqueta de la versión (FR-014)
+- [x] T016 [US4] Documentar la imagen, GPU, construcción y publicación en `docs/docker.md`
+
+## Pendiente (convergencia)
+
+- [ ] T017 Publicar la versión 0.3.0 subiendo la etiqueta `v0.3.0` per FR-013 (partial)
+- [ ] T018 Probar `--gpu nvidia` e `--gpu intel` en hardware, también con la imagen publicada `-gpu`, per FR-007 (partial)
+
 ## Sin verificar
 
 El CI cubre la imagen completa y el render con el comando instalado. `--gpu` solo tiene pruebas de los argumentos de Docker: falta probarlo en un equipo con GPU NVIDIA e Intel.

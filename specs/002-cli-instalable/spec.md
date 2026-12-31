@@ -28,7 +28,11 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 
 ### Historia 4: usar la imagen de Docker como comando (P1)
 
-1. **Dado** solo Docker, **cuando** corro la imagen publicada en Docker Hub montando mi carpeta, **entonces** tengo los mismos subcomandos y argumentos que `piano-video`, sin clonar ni construir nada.
+1. **Dado** solo Docker, **cuando** corro la imagen publicada en Docker Hub montando mi carpeta, **entonces** tengo los mismos subcomandos de generación (`render`, `preview`, `validate`, `show`) y sus argumentos, sin clonar ni construir nada; `setup` y `--mount` son solo del comando instalado.
+
+### Historia 5: fijar una versión (P2)
+
+1. **Dado** una etiqueta `vX.Y.Z`, **cuando** instalo el comando desde ella y corro `setup`, **entonces** el comando y la imagen son de la versión `X.Y.Z`.
 
 ### Casos límite
 
@@ -48,8 +52,10 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 - **FR-008**: DEBE terminar con 0 (bien), 1 (falló la generación) o 2 (argumentos, configuración o archivos mal), y decir qué hacer.
 - **FR-009**: `--json` DEBE dar ruta, duración, título, compositor, pianista y avisos.
 - **FR-010**: NO DEBE subir videos ni guardar credenciales.
-- **FR-011**: La imagen DEBE publicarse en Docker Hub desde GitHub Actions, con las etiquetas `<versión>` y `latest` (y `-gpu` para la de GPU), solo si antes genera un video.
+- **FR-011**: La imagen DEBE publicarse en Docker Hub desde GitHub Actions, con las etiquetas `<versión>` y `latest` (y `-gpu` para la de GPU), solo si antes la imagen sin GPU genera un video.
 - **FR-012**: La imagen publicada DEBE incluir las licencias del código y de MIDIVisualizer.
+- **FR-013**: El comando, el paquete de la imagen, la etiqueta de git `vX.Y.Z` y las etiquetas de Docker Hub DEBEN llevar la misma versión.
+- **FR-014**: La publicación DEBE hacerse solo desde una etiqueta `v*` de git y fallar si no coincide con la versión del código.
 
 ## Criterios de éxito
 

@@ -8,7 +8,7 @@ Esto viene **después** de las dos [fases](plan.md#fases). La descarga desde Dri
 
 ## Carpeta de entrada
 
-Una carpeta `Para publicar` dentro de mis grabaciones. Separarla evita procesar borradores: solo entra lo que yo muevo ahí.
+Una carpeta `Para publicar` dentro de mis grabaciones. Separarla evita procesar borradores: solo entra lo que yo muevo ahí. Los scripts de hoy (`fetch`) usan una carpeta de grabaciones con una subcarpeta por pieza.
 
 ## Workflows previstos
 
@@ -29,7 +29,7 @@ Si la app OAuth es externa y está en modo *Testing*, el refresh token [caduca a
 
 ### YouTube
 
-Se revisa antes de subir. Los límites de la API están en el [plan de piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts/blob/main/specs/001-drive-a-youtube/plan.md#google).
+Se revisa antes de subir. Los límites de la API están en [subir videos](https://github.com/G00Z-G00Z/piano-video-scripts/blob/main/docs/youtube.md#límites-de-google).
 
 ### Instagram (fase posterior)
 

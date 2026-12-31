@@ -2,6 +2,8 @@ name: Publish Docker image
 
 # Publishes the video CLI to Docker Hub. Needs the repository secrets
 # DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (an access token with read and write).
+# It only publishes from a v* tag, so each version tag has the content of its git tag.
+# To run it by hand, choose the tag (not a branch) in "Use workflow from".
 on:
   workflow_dispatch:
   push:
@@ -20,8 +22,13 @@ jobs:
       - name: Read the version and check it against the tag
         run: |
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match version $version"
+          launcher=$(PYTHONPATH=launcher/src python3 -c 'from piano_video_launcher import __version__; print(__version__)')
+          if [ "$launcher" != "$version" ]; then
+            echo "::error::launcher version $launcher does not match package version $version"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::publish from the tag v$version, not from $GITHUB_REF_TYPE $GITHUB_REF_NAME"
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"

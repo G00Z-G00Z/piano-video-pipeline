@@ -12,7 +12,7 @@ from piano_video_launcher import __version__, command, host
 from piano_video_launcher.errors import LauncherError
 
 PUBLISHED_IMAGE = "g00zg00z/piano-video"
-REPOSITORY = "https://github.com/G00Z-G00Z/piano-video-pipeline.git#main"
+REPOSITORY = f"https://github.com/G00Z-G00Z/piano-video-pipeline.git#v{__version__}"
 
 HELP = """uso: piano-video COMANDO ...
 

@@ -12,11 +12,11 @@
 
 ## Revisión de la constitución
 
-Cumple II a VI. El principio I queda completo con las [tareas pendientes](tasks.md).
+Cumple I a VI. Las [tareas](tasks.md) están hechas.
 
 ## Estructura
 
-Ya existe; está descrita en [Arquitectura](../../docs/arquitectura/README.md):
+Está descrita en [Arquitectura](../../docs/arquitectura/README.md):
 
 ```text
 src/piano_video/
@@ -26,7 +26,3 @@ src/piano_video/
   cli.py
 config/  assets/  pieces/  tests/
 ```
-
-## Base de partida
-
-La versión vigente es la rama `claude/project-thread-0fcjwd`, todavía sin pasar a `main`. Todo el trabajo de estos specs parte de ella.

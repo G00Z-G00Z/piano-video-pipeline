@@ -48,7 +48,7 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 - [x] Crear el repo
 - [x] Subir un video ya generado, con confirmación de sí o no (antes [PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1))
 - [ ] Primera subida real, después de aprobar el video
-- [ ] Descarga de grabaciones desde Drive
+- [x] Descarga de grabaciones desde Drive (`fetch`; falta probarla contra Google)
 - [ ] Un comando que haga todo hasta el video sin repetir lo ya hecho
 
 ### Después
@@ -65,13 +65,9 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 - **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella no se separan las manos, salvo que se pida por altura ([`style.hands.split`](configuracion.md#separación-de-manos)).
 - **Audio:** el video puede usar el audio grabado (alineado automáticamente con el MIDI) o sintetizar el MIDI. El Arabesque usa la grabación, porque el soundfont libre suena pobre.
 - **Render:** en Docker, en mi computadora. La nube y una API se verán después.
-- **Revisión:** apruebo cada publicación (confirmación de sí o no, o `--yes`); se sube como público.
+- **Revisión:** apruebo cada publicación (confirmación de sí o no, o `--yes`). Por defecto va a mi Drive; a YouTube sube como privado salvo que pida otra cosa.
 - **Repo público:** sin credenciales ni datos privados, y solo partituras y soundfonts con licencia que permita compartirlos.
 - **Derechos:** empezar con obras de dominio público.
-
-## Por confirmar
-
-1. Si el script sube directo a YouTube o deja el video en Drive para que lo suba n8n.
 
 ## Riesgos
 

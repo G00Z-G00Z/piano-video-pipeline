@@ -14,5 +14,5 @@
 | [n8n y Drive](n8n-drive.md) | Más adelante: cómo se detectan las grabaciones, se revisan y se publican |
 | [Configuración](configuracion.md) | Qué se puede ajustar por canal y por pieza |
 | [Guion del Arabesque](guion-arabesque.md) | Borrador del texto en pantalla y sus fuentes |
-| [Docker](docker.md) | Cómo correrlo y cómo llevarlo a la nube |
+| [Docker](docker.md) | La imagen publicada, `docker run`, GPU, construcción, versiones y nube |
 | [Investigación](investigacion.md) | Herramientas candidatas y lo que falta comprobar |

@@ -14,4 +14,4 @@ Límites conocidos del código actual.
 | Versiones | La imagen fija MIDIVisualizer y `uv.lock`, pero no los paquetes de Debian |
 | `preview` | Los efectos solo acumulan los 3 s anteriores al cuadro |
 | Rutas en el comando instalado | Docker solo ve las carpetas montadas; un archivo nombrado en un TOML fuera de ellas necesita `--mount` |
-| Versión de la imagen | `setup` descarga la de la versión del comando; con `--source`, si la versión construida es otra, lo avisa |
+| Versión de la imagen | `setup` descarga la de la versión del comando; con `--source`, si la versión construida es otra, lo avisa. La versión se escribe en dos archivos ([publicar](../docker.md#publicar-una-versión)) |

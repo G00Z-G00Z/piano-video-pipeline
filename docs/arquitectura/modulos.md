@@ -15,6 +15,8 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `timeline` | Tiempo de caída, `preroll`, retraso del audio y duración |
 | `alignment` | Dónde cae el MIDI dentro de una grabación |
 | `overlay` | Posición de portada, crédito y tarjetas, fuera de las teclas que se tocan |
+| `visualizer` | Las opciones válidas de MIDIVisualizer 7.3 y sus tipos |
+| `output` | Si la salida queda en una carpeta montada |
 | `errors` | `ConfigError`, `MissingFile` |
 
 ## `application`
@@ -22,6 +24,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | Módulo | Responsabilidad |
 | --- | --- |
 | `render` | `RenderPiece`: el caso de uso, para el video completo y para `preview`; devuelve `RenderResult` |
+| `check` | Revisar antes de dibujar: MIDI sin notas, texto que no cabe |
 | `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor` |
 
 ## `adapters`
@@ -36,6 +39,8 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `midivisualizer` | Generar su configuración y ejecutarlo sin pantalla |
 | `virtualgl` | GPU opcional: `vglrun`, entorno y comprobación del renderizador |
 | `ass` | Escribir el archivo de subtítulos, escapando el texto del usuario |
+| `fonts` | Qué fuentes encuentra libass |
+| `container` | Qué carpetas están montadas |
 | `process` | Ejecutar programas y reportar su error |
 
 `arguments.py` define la línea de comandos y la convierte en la última capa de configuración; `cli.py` une los adaptadores con el caso de uso, da la salida `--json` y los códigos de salida.
@@ -65,7 +70,8 @@ En [`tests/`](../../tests/); se corren con `docker compose run --rm --build test
 | `test_application.py` | El caso de uso con puertos falsos |
 | `test_adapters.py` | MIDI de ida y vuelta, errores de herramientas, ganancia |
 | `test_cli.py` | Comandos y archivos faltantes |
+| `test_checks.py` | Revisiones previas: salida, fuente, MIDI, opciones de MIDIVisualizer |
 | `test_arguments.py` | Capas, argumentos, `--json` y códigos de salida |
-| `test_launcher.py` | Montajes, `docker run`, GPU y errores del comando instalado |
+| `test_launcher.py` | Montajes, `docker run`, GPU, errores del comando instalado y versión única |
 
 Las pruebas no ejecutan MIDIVisualizer, ffmpeg ni Parangonar. El CI hace además un render mínimo real.

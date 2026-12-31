@@ -15,6 +15,12 @@
 - `--gpu` detecta la versión del driver NVIDIA o la tarjeta y grupos Intel; equivale a los `compose.gpu-*.yaml`.
 - Reenvía las señales y devuelve el código de salida del contenedor.
 
+## Versiones y publicación
+
+- La versión se escribe en `pyproject.toml` (imagen) y en `launcher/src/piano_video_launcher/__init__.py` (comando; `hatchling` la lee de ahí porque `uv_build` no lee versiones del código). Una prueba y el workflow comprueban que coincidan.
+- `publish.yml` publica solo desde la etiqueta `v<versión>`, al subirla o al correrlo a mano sobre ella.
+- Pasos y uso de la imagen: [Docker](../../docs/docker.md).
+
 ## Revisión de la constitución
 
 II: el lanzador no reimplementa nada, solo monta y llama. IV: solo Docker. V: sin credenciales.

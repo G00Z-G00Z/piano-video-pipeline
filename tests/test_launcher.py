@@ -137,8 +137,13 @@ def test_the_launcher_knows_every_option_of_the_image():
 
 
 def test_launcher_and_image_share_the_version():
-    for project in ("pyproject.toml", "launcher/pyproject.toml"):
-        assert tomllib.loads((ROOT / project).read_text())["project"]["version"] == __version__
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"] == __version__
+    # the launcher takes its package version from __version__, never from a second copy
+    launcher = tomllib.loads((ROOT / "launcher/pyproject.toml").read_text())
+    assert launcher["project"]["dynamic"] == ["version"]
+    assert launcher["tool"]["hatch"]["version"]["path"] == "src/piano_video_launcher/__init__.py"
+    locked = tomllib.loads((ROOT / "uv.lock").read_text())["package"]
+    assert [p["version"] for p in locked if p["name"] == "piano-video-pipeline"] == [__version__]
 
 
 def test_a_missing_image_says_to_run_setup(tree, capsys, monkeypatch):

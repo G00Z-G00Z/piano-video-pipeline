@@ -1,6 +1,6 @@
 [project]
 name = "piano-video"
-version = "0.2.0"
+dynamic = ["version"]  # from piano_video_launcher/__init__.py
 description = "The piano-video command: runs the piano-video-pipeline Docker image on your folders"
 requires-python = ">=3.11"
 dependencies = []
@@ -9,8 +9,11 @@ dependencies = []
 piano-video = "piano_video_launcher.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.11,<0.12"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27"]  # uv_build cannot read the version from the code
+build-backend = "hatchling.build"
 
-[tool.uv.build-backend]
-module-name = "piano_video_launcher"
+[tool.hatch.version]
+path = "src/piano_video_launcher/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/piano_video_launcher"]

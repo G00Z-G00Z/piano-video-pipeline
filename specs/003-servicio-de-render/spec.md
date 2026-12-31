@@ -1,6 +1,6 @@
 # Especificación: servicio de render
 
-**Carpeta**: `specs/003-servicio-de-render` | **Creada**: 2026-12-30 | **Estado**: aplazado. Primero la [CLI instalable](../002-cli-instalable/spec.md); se retoma si hace falta una API
+**Carpeta**: `specs/003-servicio-de-render` | **Creada**: 2026-12-30 | **Estado**: aplazado por Edu; nada implementado. La [CLI instalable](../002-cli-instalable/spec.md) ya existe; se retoma si hace falta una API
 
 **Origen**: pedido de Edu ("CLI y servicio para generar videos") y lo que falta según [Docker y nube](../../docs/docker.md#llevarlo-a-la-nube).
 

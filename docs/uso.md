@@ -15,7 +15,16 @@ piano-video setup        # descarga la imagen de Docker; la primera vez tarda un
 
 `piano-video` es un comando pequeño que corre esa imagen sobre tus carpetas. Para actualizar: `uv tool upgrade piano-video` y otra vez `piano-video setup`.
 
-`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#main`, o `--source` con la carpeta de un clon.
+Para fijar una versión (comando e imagen quedan iguales), instala la etiqueta:
+
+```bash
+uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline@v0.3.0#subdirectory=launcher"
+piano-video setup
+```
+
+Con la versión fija, `uv tool upgrade` no cambia de versión: para pasar a otra, repite `uv tool install --force` con la etiqueta nueva y `piano-video setup`.
+
+`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.3.0`, o `--source` con la carpeta de un clon.
 
 ## Ejemplos
 
@@ -67,18 +76,7 @@ Para varios videos, llama el comando varias veces.
 
 ## Usar la imagen de Docker directamente
 
-Sin `uv`, la imagen de Docker Hub es la misma CLI.
-
-```bash
-alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" g00zg00z/piano-video'
-piano-video render mi-vals
-```
-
-El contenedor solo ve la carpeta actual: deja ahí la pieza y todo lo que nombres, o agrega otro `-v /ruta:/ruta:ro`. Con esta forma no existe `setup` ni `--mount`, y `--gpu` se cambia por las opciones de Docker de [`compose.gpu-nvidia.yaml`](../compose.gpu-nvidia.yaml) o [`compose.gpu-intel.yaml`](../compose.gpu-intel.yaml) sobre la etiqueta `latest-gpu`. La imagen es solo para `linux/amd64`.
-
-### Publicar la imagen
-
-El workflow [`publish.yml`](../.github/workflows/publish.yml) construye, genera un video de prueba y publica `<versión>`, `latest` y sus variantes `-gpu`. Necesita dos secretos en el repo de GitHub (*Settings → Secrets and variables → Actions*): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (un [token de acceso](https://docs.docker.com/security/for-developers/access-tokens/) con permiso de lectura y escritura). Se corre a mano desde *Actions → Publish Docker image → Run workflow*, o al subir una etiqueta `v<versión>`.
+Sin `uv`, la imagen de Docker Hub es la misma CLI: ver [usarla con `docker run`](docker.md#usarla-con-docker-run), también con GPU. Cómo se publica: [publicar una versión](docker.md#publicar-una-versión).
 
 ## Configurar
 
