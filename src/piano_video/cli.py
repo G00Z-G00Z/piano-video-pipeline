@@ -130,10 +130,7 @@ def _render(piece: Piece, args, warnings: list[str]) -> dict:
     try:
         result = RenderPiece(_tools(), warnings=warnings)(piece, target, at=getattr(args, "at", None))
     except PermissionError as error:
-        failed = Path(error.filename or target)
-        if failed.is_relative_to(target):
-            raise ConfigError(_unwritable(failed)) from error
-        raise ConfigError(f"sin permiso para leer {failed}") from error
+        raise ConfigError(_unwritable(error.filename or target)) from error
     return {"output": str(result.path), "duration": round(result.duration, 3)}
 
 

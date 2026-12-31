@@ -62,6 +62,8 @@ FROM runtime AS test
 USER root
 RUN uv sync --frozen --no-editable
 COPY tests ./tests
+COPY launcher ./launcher
+COPY compose.gpu-intel.yaml compose.gpu-nvidia.yaml ./
 USER app
 ENTRYPOINT ["tini", "--", "pytest", "-p", "no:cacheprovider"]
 CMD []
