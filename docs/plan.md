@@ -39,9 +39,9 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 ### Fase 1: generar videos (este repo)
 
 - [x] Video desde la línea de comandos, en Docker y configurable
-- [ ] Pasar la versión con MIDIVisualizer a `main`
-- [ ] Dejar el repo solo con lo de video ([tareas](../specs/001-cli-de-video/tasks.md))
-- [ ] [CLI instalable](../specs/002-cli-instalable/spec.md)
+- [x] Pasar la versión con MIDIVisualizer a `main`
+- [x] Dejar el repo solo con lo de video ([tareas](../specs/001-cli-de-video/tasks.md))
+- [x] [CLI instalable](../specs/002-cli-instalable/spec.md) (falta probarla con GPU)
 
 ### Fase 2: de Drive a YouTube ([piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts))
 

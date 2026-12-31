@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart TD
-    CFG["toml_config.load_piece: capas TOML y narración"] --> N["midi.read_midi: notas y pedal"]
+    CFG["toml_config.load_piece: capas TOML, argumentos y narración"] --> N["midi.read_midi: notas y pedal"]
     N --> A{"audio.source"}
     A -->|synth| FS["FluidSynth: MIDI a WAV"]
     A -->|file| DEC["ffmpeg decodifica y se estima desfase y escala"]

@@ -15,20 +15,20 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `timeline` | Tiempo de caída, `preroll`, retraso del audio y duración |
 | `alignment` | Dónde cae el MIDI dentro de una grabación |
 | `overlay` | Posición de portada, crédito y tarjetas, fuera de las teclas que se tocan |
-| `errors` | `ConfigError` |
+| `errors` | `ConfigError`, `MissingFile` |
 
 ## `application`
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| `render` | `RenderPiece`: el caso de uso, para el video completo y para `preview` |
+| `render` | `RenderPiece`: el caso de uso, para el video completo y para `preview`; devuelve `RenderResult` |
 | `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor` |
 
 ## `adapters`
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| `toml_config` | Leer y combinar las capas; comprobar que fondo y partitura existan |
+| `toml_config` | Leer y combinar las capas y `--set`; comprobar que fondo y partitura existan |
 | `midi` | Leer la interpretación y escribir el MIDI que carga MIDIVisualizer (`mido`) |
 | `score` | Emparejar partitura e interpretación (`partitura`, `parangonar`) |
 | `fluidsynth` | Sintetizar |
@@ -38,7 +38,17 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `ass` | Escribir el archivo de subtítulos, escapando el texto del usuario |
 | `process` | Ejecutar programas y reportar su error |
 
-`cli.py` lee los argumentos y une los adaptadores con el caso de uso.
+`arguments.py` define la línea de comandos y la convierte en la última capa de configuración; `cli.py` une los adaptadores con el caso de uso, da la salida `--json` y los códigos de salida.
+
+## El comando instalado
+
+En [`launcher/src/piano_video_launcher/`](../../launcher/src/piano_video_launcher/), un proyecto aparte y sin dependencias. No conoce la configuración ni genera video: monta carpetas y corre la imagen.
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `command` | De los argumentos a `docker run`: qué rutas montar (sin ejecutar nada) |
+| `host` | Preguntar a Docker y detectar la GPU |
+| `cli` | `setup`, correr el contenedor, señales y códigos de salida |
 
 ## Pruebas
 
@@ -55,5 +65,7 @@ En [`tests/`](../../tests/); se corren con `docker compose run --rm --build test
 | `test_application.py` | El caso de uso con puertos falsos |
 | `test_adapters.py` | MIDI de ida y vuelta, errores de herramientas, ganancia |
 | `test_cli.py` | Comandos y archivos faltantes |
+| `test_arguments.py` | Capas, argumentos, `--json` y códigos de salida |
+| `test_launcher.py` | Montajes, `docker run`, GPU y errores del comando instalado |
 
 Las pruebas no ejecutan MIDIVisualizer, ffmpeg ni Parangonar. El CI hace además un render mínimo real.

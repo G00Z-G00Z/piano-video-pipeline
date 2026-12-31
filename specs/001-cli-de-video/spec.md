@@ -1,10 +1,10 @@
 # Especificación: generar videos desde la línea de comandos
 
-**Carpeta**: `specs/001-cli-de-video` | **Creada**: 2026-12-30 | **Estado**: implementada, salvo lo marcado como pendiente
+**Carpeta**: `specs/001-cli-de-video` | **Creada**: 2026-12-30 | **Estado**: implementada
 
 **Origen**: documentación y código existentes (`docs/`, `src/piano_video/`).
 
-Describe `piano-video` tal como funciona hoy. El detalle de cada clave está en [Configuración](../../docs/configuracion.md) y el de la entrada en [la carpeta de una pieza](contracts/carpeta-de-pieza.md).
+Describe la generación de video de `piano-video`. La línea de comandos vigente (capas, argumentos, `--json` y códigos de salida) la define [002](../002-cli-instalable/spec.md). El detalle de cada clave está en [Configuración](../../docs/configuracion.md) y el de la entrada en [la carpeta de una pieza](contracts/carpeta-de-pieza.md).
 
 ## Escenarios de usuario
 
@@ -49,7 +49,7 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 ### Implementados
 
 - **FR-001**: DEBE ofrecer `validate`, `show`, `preview` y `render` sobre la carpeta de una pieza.
-- **FR-002**: DEBE combinar, en este orden, `config/pipeline.toml`, `piece.toml` y las opciones de línea de comandos (solo audio), y rechazar secciones o claves desconocidas.
+- **FR-002**: DEBE combinar las [capas de 002](../002-cli-instalable/contracts/cli.md#capas-de-configuración) y rechazar secciones o claves desconocidas.
 - **FR-003**: DEBE usar audio sintetizado (`synth`) o grabado (`file`), y en el segundo caso estimar desfase y escala salvo que se den a mano.
 - **FR-004**: DEBE separar las manos según `style.hands.split` (`auto`, `pitch`, `off`), usando la partitura MusicXML cuando existe.
 - **FR-005**: DEBE mostrar portada, crédito y tarjetas de `narration.toml` (español e inglés) sin tapar las teclas que toca la pieza.
@@ -58,10 +58,10 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 - **FR-008**: DEBE terminar con código 0 si todo salió bien y distinto de 0 si no, con errores en stderr.
 - **FR-009**: DEBE funcionar solo con Docker, sin GPU ni pantalla; la GPU es opcional.
 
-### Pendientes (cierran la frontera "solo videos")
+### Frontera "solo videos"
 
 - **FR-010**: `render` DEBE poder imprimir su resultado en JSON (ruta, duración, título, compositor, pianista, avisos) para que otro programa lo use.
-- **FR-011**: El pipeline NO DEBE tener ajustes de publicación: se quitan `[publish]` y `[text]` de la configuración, y `DRIVE_INPUT_FOLDER_ID` y `REVIEW_EMAIL` de `.env.example`. Hoy se aceptan y no hacen nada.
+- **FR-011**: El pipeline NO DEBE tener ajustes de publicación: se quitan `[publish]` y `[text]` de la configuración, y `DRIVE_INPUT_FOLDER_ID` y `REVIEW_EMAIL` de `.env.example`. 
 - **FR-012**: El código de subida a YouTube ([PR #1](https://github.com/G00Z-G00Z/piano-video-pipeline/pull/1)) NO DEBE entrar a este repo; vive en [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts).
 
 ## Entidades

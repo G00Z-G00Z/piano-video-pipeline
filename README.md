@@ -14,25 +14,22 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 | --- | --- |
 | Configuración y validación (`piano-video`) | Funciona |
 | Render del video en Docker | Funciona (prueba de concepto) |
-| CLI instalable (fase 1) | Especificada, sin código |
+| CLI instalable (fase 1) | Funciona; falta probarla con GPU |
 | Drive y YouTube (fase 2, [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts)) | Subida con confirmación; lo demás especificado |
 
 ## Cómo correrlo
 
-Solo necesitas [Docker](https://docs.docker.com/get-docker/) con Compose. No hace falta GPU ni pantalla. La guía completa, desde el clon hasta tu video, está en **[Cómo usarlo](docs/uso.md)**.
+Necesitas [Docker](https://docs.docker.com/get-docker/) y [uv](https://docs.astral.sh/uv/getting-started/installation/). No hace falta GPU ni pantalla. La guía completa está en **[Cómo usarlo](docs/uso.md)**.
 
 ```bash
-git clone https://github.com/G00Z-G00Z/piano-video-pipeline
-cd piano-video-pipeline
-cp .env.example .env
-printf 'HOST_UID=%s\nHOST_GID=%s\n' "$(id -u)" "$(id -g)" >> .env   # para que los videos sean tuyos
-docker compose build
-docker compose run --rm pipeline validate pieces/<pieza> --files   # revisa la configuración y los archivos
-docker compose run --rm pipeline preview pieces/<pieza> --at 20    # un cuadro: output/<pieza>/preview.png
-docker compose run --rm pipeline render pieces/<pieza>             # output/<pieza>/<pieza>.mp4
+uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline#subdirectory=launcher"
+piano-video setup                        # una vez
+piano-video validate mi-vals --files     # revisa la configuración y los archivos
+piano-video preview mi-vals --at 20      # un cuadro: output/mi-vals/preview.png
+piano-video render mi-vals               # output/mi-vals/mi-vals.mp4
 ```
 
-Una pieza es una carpeta con tu MIDI, tu audio y un `piece.toml` corto ([agregar tu canción](docs/uso.md#agregar-tu-canción)). Las canciones pueden vivir [fuera del repo](docs/uso.md#canciones-en-otra-carpeta) con `PIECES_DIR` en `.env`.
+Una pieza es una carpeta con tu MIDI, tu audio y un `piece.toml` corto, en cualquier lugar. Para trabajar en el código se usa [Docker Compose desde el clon](docs/uso.md#desde-el-clon-desarrollo).
 
 ## Pruebas
 

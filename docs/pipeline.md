@@ -14,9 +14,9 @@ Este es el diseño. Hoy existen la validación de la configuración y el render 
 | 6. Notas | MIDI + fondo + opciones | Un PNG por cuadro | MIDIVisualizer | Igual |
 | 7. Video | Cuadros, texto, audio | `.mp4` | ffmpeg + libass | Igual |
 | 8. Revisar | `.mp4` | Aprobación o cambios | Yo, en el archivo generado | Por correo |
-| 9. Publicar | Video aprobado | Video en YouTube | Comando del repo | n8n |
+| 9. Publicar | Video aprobado | Video en YouTube | [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts) | n8n |
 
-Los pasos 4 a 7 corren en el [contenedor](docker.md). La miniatura y la subida todavía no existen.
+Los pasos 4 a 7 corren en el [contenedor](docker.md). Este repo llega hasta el paso 7; la miniatura todavía no existe y la subida vive en piano-video-scripts.
 
 ## Principio de diseño
 
@@ -25,10 +25,10 @@ El render no sabe nada de Drive, correo ni YouTube: recibe una carpeta con la pi
 ## Render
 
 ```bash
-docker compose run --rm pipeline render pieces/arabesque
+piano-video render mi-pieza
 ```
 
-Sale `output/<pieza>/<pieza>.mp4`: H.264 (BT.709) y AAC, al tamaño y cuadros por segundo de la configuración (1920×1080 a 60 fps), con el audio a ganancia constante (pico real en −1 dBTP, sin compresión). `--output` cambia la carpeta.
+(O, desde el clon, `docker compose run --rm pipeline render pieces/arabesque`.) Sale `output/<pieza>/<pieza>.mp4`: H.264 (BT.709) y AAC, al tamaño y cuadros por segundo de la configuración (1920×1080 a 60 fps), con el audio a ganancia constante (pico real en −1 dBTP, sin compresión). `--output` cambia la carpeta.
 
 1. **Notas:** se leen del MIDI con su pedal.
 2. **Manos:** según [`style.hands.split`](configuracion.md#separación-de-manos). [Parangonar](https://github.com/sildater/parangonar) empareja cada nota tocada con la partitura; el pentagrama dice la mano (las notas sin pareja, por altura). Sin partitura utilizable, `auto` no separa las manos y `pitch` las separa por altura; `off` nunca las separa. La mano se escribe como canal MIDI (derecha 0, izquierda 1).

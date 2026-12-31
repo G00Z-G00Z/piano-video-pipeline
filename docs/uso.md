@@ -2,35 +2,130 @@
 
 [← Documentación](README.md)
 
-Este repo es un programa de línea de comandos (`piano-video`) que corre dentro de una imagen de Docker. Recibe una carpeta por pieza (tu MIDI, tu audio y un `piece.toml`) y entrega un video MP4.
+`piano-video` recibe la carpeta de una pieza (tu MIDI, tu audio y un `piece.toml`) y genera un video MP4: **una pieza por llamada**. No sube nada a ningún lado.
 
-## Requisitos
+## Instalar
 
-Solo [Docker](https://docs.docker.com/get-docker/) con Compose. No se instala nada más: no hace falta Python, ffmpeg, GPU ni pantalla. Si tienes una GPU, puedes [usarla para dibujar](#dibujar-con-gpu-opcional).
+Necesitas [Docker](https://docs.docker.com/get-docker/) y [uv](https://docs.astral.sh/uv/getting-started/installation/), en Linux o macOS. No hace falta Python, ffmpeg, GPU ni pantalla.
 
-## Del clon al video
+```bash
+uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline#subdirectory=launcher"
+piano-video setup        # construye la imagen de Docker; la primera vez tarda varios minutos
+```
+
+`piano-video` es un comando pequeño que corre esa imagen sobre tus carpetas. Para actualizar: `uv tool upgrade piano-video` y otra vez `piano-video setup`.
+
+## Ejemplos
+
+Una pieza es una carpeta en cualquier lugar de tu equipo. Lo mínimo: `mi-vals/recording.mid`, `mi-vals/recording.mp3` (el audio de **esa misma toma**) y `mi-vals/piece.toml`:
+
+```toml
+[piece]
+title = "Título"
+composer = "Compositor"
+midi = "recording.mid"
+
+[audio]
+source = "file"            # o "synth", y borra la línea de abajo
+file = "recording.mp3"
+```
+
+```bash
+piano-video validate mi-vals --files     # revisa configuración y archivos
+piano-video preview mi-vals --at 20      # un cuadro: output/mi-vals/preview.png
+piano-video render mi-vals               # output/mi-vals/mi-vals.mp4
+piano-video show mi-vals                 # la configuración final, en JSON
+```
+
+La salida queda en `./output/<pieza>/` (o en `--output CARPETA`); el nombre de la carpeta de la pieza es el nombre del video.
+
+Sin `piece.toml`, todo por argumentos y con sonido sintetizado:
+
+```bash
+mkdir mi-vals
+piano-video render mi-vals --title "Vals" --composer "Chopin" --midi ~/grabaciones/vals.mid
+```
+
+Con la configuración de tu canal y cambios sueltos:
+
+```bash
+piano-video render mi-vals --config canal.toml --pianist "Tu nombre" --background fondo.jpg --speed 0.4
+piano-video render mi-vals --hands pitch --set style.visualizer.show-particles=false
+piano-video render mi-vals --audio otra-toma.wav --audio-offset -1.95
+```
+
+`render` calcula en qué punto del audio empieza el MIDI e imprime `alineación de audio: desfase …, confianza …`. Revisa los `AVISO`: si el audio y el MIDI no son la misma toma, se detiene con un error.
+
+Opcional en la carpeta:
+
+- **Partitura:** un MusicXML, con `score = "score.musicxml"` en `[piece]`; decide qué mano toca cada nota.
+- **Narración:** tarjetas de texto en `narration.toml` ([formato](configuracion.md#narración)).
+
+Para varios videos, llama el comando varias veces.
+
+## Configurar
+
+De menor a mayor prioridad: valores de fábrica, `--config tu-canal.toml`, `piece.toml` y argumentos. Todas las claves y sus argumentos están en [Configuración](configuracion.md). Un `canal.toml` típico:
+
+```toml
+[channel]
+pianist = "Tu nombre"       # portada y crédito; de fábrica no hay
+
+[style]
+background = "fondo.jpg"    # imagen 16:9, junto a este archivo
+```
+
+## Carpetas que ve el comando
+
+El video se genera dentro de Docker, que solo ve: la carpeta actual, la pieza, las carpetas de los archivos que nombres en un argumento (todas de solo lectura) y la de salida. Si un TOML nombra un archivo en otro lado, agrégalo con `--mount CARPETA`. No se puede usar `/`, `/tmp` ni carpetas del sistema como carpeta actual o de salida (sus subcarpetas en `/tmp` sí).
+
+## Dibujar con GPU (opcional)
+
+Por defecto MIDIVisualizer dibuja por software. En Linux puede usar una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se sigue codificando con x264 en la CPU.
+
+```bash
+piano-video setup --gpu nvidia          # o intel; crea una segunda imagen
+piano-video render mi-vals --gpu nvidia
+```
+
+- **NVIDIA:** requiere el [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) y un driver con `libnvidia-gpucomp.so` en `/usr/lib/x86_64-linux-gnu/` (Ubuntu y derivados).
+- **Intel:** no requiere nada extra; la tarjeta y los grupos `video` y `render` se detectan solos.
+
+Si OpenGL terminara dibujando por software, el comando falla en vez de seguir lento.
+
+## Desde otro programa
+
+Con `--json`, stdout es un solo objeto y todo lo demás va a stderr:
+
+```json
+{"ok": true, "command": "render", "output": "/ruta/mi-vals.mp4", "duration": 66.75,
+ "title": "Vals", "composer": "Chopin", "pianist": "", "warnings": []}
+```
+
+| Código | Significa |
+| --- | --- |
+| 0 | Bien |
+| 1 | Falló la generación (herramienta, disco, alineación del audio) |
+| 2 | Argumentos, configuración o archivos mal; falta Docker o la imagen |
+| 130 | Interrumpido |
+
+Un error no muestra el traceback; `--verbose` sí. El [contrato](../specs/002-cli-instalable/contracts/cli.md) tiene el detalle.
+
+## Desde el clon (desarrollo)
+
+Sin instalar nada más que Docker con Compose:
 
 ```bash
 git clone https://github.com/G00Z-G00Z/piano-video-pipeline
 cd piano-video-pipeline
 cp .env.example .env
 printf 'HOST_UID=%s\nHOST_GID=%s\n' "$(id -u)" "$(id -g)" >> .env   # para que los videos sean tuyos
-docker compose build                                                 # la primera vez tarda varios minutos
+docker compose build
 docker compose run --rm pipeline validate pieces/arabesque
-```
-
-Para generar el video falta la grabación (las grabaciones no van en git). Pon tus archivos en `pieces/arabesque/` como `recording.mid` y `recording.mp3`, o usa solo tu MIDI con sonido sintetizado:
-
-```bash
-cp mi-arabesque.mid pieces/arabesque/recording.mid
 docker compose run --rm pipeline render pieces/arabesque --audio synth
 ```
 
-El video queda en `output/arabesque/arabesque.mp4`.
-
-### Sin ningún MIDI
-
-Para probar, genera uno de demostración desde la partitura incluida (suena mecánico):
+El render del Arabesque necesita un MIDI en `pieces/arabesque/recording.mid` (las grabaciones no van en git). Para generar uno de demostración desde la partitura (suena mecánico):
 
 ```bash
 docker compose run --rm -T --entrypoint python pipeline -c "
@@ -41,109 +136,23 @@ with tempfile.NamedTemporaryFile(suffix='.mid') as out:
     partitura.save_score_midi(part, out.name)
     sys.stdout.buffer.write(open(out.name, 'rb').read())
 " > pieces/arabesque/recording.mid
-docker compose run --rm pipeline render pieces/arabesque --audio synth
 ```
 
-## Agregar tu canción
+- Con canciones fuera del repo: `PIECES_DIR` y `OUTPUT_DIR` en `.env` (las dos carpetas tienen que existir). En los comandos se sigue escribiendo `pieces/<pieza>`.
+- `--output` tiene que ser una carpeta montada, por ejemplo dentro de `output/`.
+- GPU: en `.env`, no con `--gpu`:
 
-1. Crea una carpeta para la pieza, por ejemplo `pieces/mi-vals/`, y pon ahí `recording.mid` (el MIDI de tu interpretación) y `recording.mp3` (el audio de **esa misma toma**).
-2. Crea `pieces/mi-vals/piece.toml`. Esto es todo lo necesario:
+  ```bash
+  COMPOSE_FILE=compose.yaml:compose.gpu-nvidia.yaml
+  NVIDIA_DRIVER_VERSION=555.58.02   # nvidia-smi --query-gpu=driver_version --format=csv,noheader
+  # o Intel:
+  COMPOSE_FILE=compose.yaml:compose.gpu-intel.yaml
+  INTEL_CARD=/dev/dri/card1         # ls -l /dev/dri/by-path
+  VIDEO_GID=44                      # getent group video
+  RENDER_GID=110                    # getent group render
+  ```
 
-   ```toml
-   [piece]
-   title = "Título"
-   composer = "Compositor"
-   midi = "recording.mid"
-
-   [audio]
-   source = "file"            # o "synth", y borra la línea de abajo
-   file = "recording.mp3"
-   ```
-
-3. Revisa, mira un cuadro y genera el video:
-
-   ```bash
-   docker compose run --rm pipeline validate pieces/mi-vals --files
-   docker compose run --rm pipeline preview pieces/mi-vals --at 20    # output/mi-vals/preview.png
-   docker compose run --rm pipeline render pieces/mi-vals             # output/mi-vals/mi-vals.mp4
-   ```
-
-El nombre de la carpeta es el nombre de la salida.
-
-`render` calcula solo en qué punto del audio empieza el MIDI e imprime `alineación de audio: desfase …, confianza …` con el detalle por tramos. Revisa los `AVISO`: si el audio y el MIDI no son la misma toma, se detiene con un error.
-
-Opcional:
-
-- **Partitura:** pon el MusicXML en la carpeta y agrega `score = "score.musicxml"` en `[piece]`; decide qué mano toca cada nota.
-- **Narración:** tarjetas de texto en `narration.toml` ([formato](configuracion.md#narración)).
-
-## Canciones en otra carpeta
-
-Tus canciones pueden vivir fuera del repo (otro repo, una carpeta de Drive). Edita `.env`:
-
-```bash
-PIECES_DIR=/ruta/a/mis/canciones
-OUTPUT_DIR=/ruta/a/mis/videos     # opcional
-```
-
-- Cada pieza es una subcarpeta de `PIECES_DIR`. En los comandos se sigue escribiendo `pieces/<pieza>`: es el nombre de esa carpeta dentro del contenedor.
-- Con `OUTPUT_DIR`, lo que los mensajes llaman `output/<pieza>/` queda en `OUTPUT_DIR/<pieza>/`.
-- Las dos carpetas tienen que existir. Las rutas relativas se cuentan desde la carpeta del repo.
-- Las rutas dentro de `piece.toml` son relativas a la carpeta de la pieza, así que todo lo que use (fondo, audio, partitura) va dentro de `PIECES_DIR`.
-- Mientras `PIECES_DIR` apunte a otro lado, el Arabesque del repo no se ve. Para usarlo una vez: `PIECES_DIR=./pieces docker compose run --rm pipeline ...`.
-- **Drive:** la sincronización todavía es manual. Baja la carpeta a tu equipo (o usa el cliente de sincronización que ya tengas) y apunta `PIECES_DIR` a ella.
-
-## Opciones que más se cambian
-
-Van en el `piece.toml` de la pieza (solo esa) o en [`config/pipeline.toml`](../config/pipeline.toml) (todos los videos). Si tus canciones están fuera del repo, ponlas en `piece.toml` para no tocar el repo.
-
-```toml
-[channel]
-pianist = "Tu nombre"       # portada y crédito; "" lo quita
-
-[style]
-background = "fondo.jpg"    # imagen 16:9, junto al piece.toml
-
-[style.hands]
-split = "pitch"             # "auto": por partitura; "pitch": sin partitura, por altura; "off": un color
-left = "#2cf2dc"
-right = "#ffbf2e"
-
-[style.visualizer]
-time-scale = 0.4            # menor = notas caen más lento (normal 0.5)
-keyboard-size = 0.25        # alto del teclado (normal 0.2)
-show-particles = false
-```
-
-- El nombre del canal es `Eduardo Gómez`: cámbialo por el tuyo.
-- Sin partitura, `auto` usa un solo color (`right`). `pitch` pone a la izquierda lo que está debajo del do central, y falla si una mano cruza esa nota ([detalle](configuracion.md#separación-de-manos)).
-- Si la alineación automática falla: `audio.offset` en `[audio]`, o `--audio-offset SEGUNDOS`.
-
-`docker compose run --rm pipeline show pieces/<pieza>` imprime la configuración final. Todas las opciones están en [Configuración](configuracion.md).
-
-## Dibujar con GPU (opcional)
-
-Por defecto MIDIVisualizer dibuja por software (CPU). En Linux puede dibujar con una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se sigue codificando con x264 en la CPU. Se activa en `.env` con uno de los archivos `compose.gpu-*.yaml`.
-
-NVIDIA (requiere el [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) en el equipo):
-
-```bash
-COMPOSE_FILE=compose.yaml:compose.gpu-nvidia.yaml
-NVIDIA_DRIVER_VERSION=555.58.02   # nvidia-smi --query-gpu=driver_version --format=csv,noheader
-```
-
-Se monta `libnvidia-gpucomp.so.<versión>` desde `/usr/lib/x86_64-linux-gnu/` porque el toolkit 1.12.1 no la incluye. La ruta es la de Ubuntu y derivados; si tu driver no tiene ese archivo, el contenedor no arranca.
-
-Intel (no necesita nada extra en el equipo):
-
-```bash
-COMPOSE_FILE=compose.yaml:compose.gpu-intel.yaml
-INTEL_CARD=/dev/dri/card1         # ls -l /dev/dri/by-path dice qué cardN es la Intel
-VIDEO_GID=44                      # getent group video
-RENDER_GID=110                    # getent group render
-```
-
-Luego `docker compose build` (crea la imagen `piano-video-pipeline-gpu`, aparte de la normal) y los mismos comandos de siempre. El log dice qué GPU se usó (`dibujando con GPU: …`). Si OpenGL termina dibujando por software, `render` y `preview` fallan con un error en vez de seguir lento. Para volver al dibujo por software, quita `COMPOSE_FILE`.
+  Luego `docker compose build` y los mismos comandos.
 
 ## Recursos que consume
 

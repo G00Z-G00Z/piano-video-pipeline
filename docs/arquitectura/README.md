@@ -2,7 +2,7 @@
 
 [← Documentación](../README.md)
 
-`piano-video` es un programa de línea de comandos en Python que convierte la grabación MIDI de una pieza en un `.mp4`. No dibuja: coordina herramientas externas.
+`piano-video` es un programa de línea de comandos en Python que convierte la grabación MIDI de una pieza en un `.mp4`. No dibuja: coordina herramientas externas. Corre dentro de una imagen de Docker; en tu equipo, un comando pequeño (`launcher/`) monta las carpetas y la ejecuta.
 
 | Quién | Qué hace |
 | --- | --- |
@@ -34,7 +34,8 @@ src/piano_video/
   domain/        settings, narration, notes, hands, timeline, alignment, overlay, errors
   application/   render, ports
   adapters/      toml_config, midi, score, ffmpeg, fluidsynth, midivisualizer, ass, process
-  cli.py
+  arguments.py, cli.py
+launcher/        el comando instalado con uv
 config/          valores por defecto del canal
 assets/          fondo por defecto
 pieces/          una carpeta por pieza

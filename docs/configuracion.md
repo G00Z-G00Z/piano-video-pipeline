@@ -2,13 +2,33 @@
 
 [← Documentación](README.md)
 
-Todo se escribe en TOML:
+Todo se puede escribir en TOML o dar como argumento. De menor a mayor prioridad:
 
-1. [`config/pipeline.toml`](../config/pipeline.toml): valores por defecto del canal, incluido el estilo de todos los videos.
-2. `pieces/<pieza>/piece.toml`: datos de la pieza. Puede sobrescribir cualquier valor.
-3. La línea de comandos: solo el audio (`--audio`, `--audio-offset`).
+1. [`config/pipeline.toml`](../config/pipeline.toml): valores de fábrica, dentro de la imagen.
+2. `--config ARCHIVO`: la configuración de tu canal.
+3. `PIEZA/piece.toml` (opcional): datos de la pieza.
+4. Argumentos.
 
-Las tablas se combinan clave por clave; gana la capa de abajo. Una sección o clave desconocida es un error (menos dentro de `[style.visualizer]`, ver [abajo](#opciones-de-midivisualizer)). `show` imprime el resultado.
+Las tablas se combinan clave por clave; gana la capa de abajo en la lista. Una ruta escrita en un TOML es relativa a ese archivo; una escrita como argumento, a la carpeta actual. Una sección o clave desconocida es un error (menos dentro de `[style.visualizer]`, ver [abajo](#opciones-de-midivisualizer)). `show` imprime el resultado.
+
+## Argumentos
+
+| Argumento | Clave TOML |
+| --- | --- |
+| `--title`, `--composer` | `piece.title`, `piece.composer` |
+| `--midi`, `--score` | `piece.midi`, `piece.score` |
+| `--narration ARCHIVO` | en lugar de `PIEZA/narration.toml` |
+| `--pianist` | `channel.pianist` |
+| `--audio synth\|ARCHIVO`, `--audio-offset` | `audio.source` y `audio.file`, `audio.offset` |
+| `--background` | `style.background` |
+| `--speed` | `style.visualizer.time-scale` (menor = más lento) |
+| `--hands auto\|pitch\|off` | `style.hands.split` |
+| `--left-color`, `--right-color` | `style.hands.left`, `style.hands.right` |
+| `--font` | `style.text.font` |
+| `--width`, `--height`, `--fps` | `video.*` |
+| `--set CLAVE=VALOR` (repetible) | cualquier clave |
+
+`--set` lee el valor como TOML y, si no lo es, como texto: `--set video.fps=30`, `--set style.text.color=#ffffff`, `--set "style.visualizer.color-bg=[0, 0, 0]"`. Si una clave llega por `--set` y por su argumento, gana el argumento. Al nombrar otro audio (`--audio ARCHIVO`) se ignoran el `audio.offset` y el `audio.scale` de los archivos, que eran de la otra grabación.
 
 ## Canal, video y audio
 
@@ -18,11 +38,10 @@ Las tablas se combinan clave por clave; gana la capa de abajo. Una sección o cl
 | `video.width`, `video.height` | Tamaño del video | enteros positivos pares |
 | `video.fps` | Cuadros por segundo | entero positivo |
 | `audio.source` | De dónde sale el sonido | `synth` (FluidSynth desde el MIDI) o `file` (audio grabado) |
-| `audio.soundfont` | Sonido de piano para `synth` (ruta dentro del contenedor) | ruta a un `.sf2` |
+| `audio.soundfont` | Sonido de piano para `synth` | ruta a un `.sf2` (de fábrica, el de la imagen) |
 | `audio.file` | Audio para `file`, relativo a la carpeta de la pieza | mp3, wav o lo que lea ffmpeg |
 | `audio.offset` | Opcional: segundo del audio donde cae el segundo 0 del MIDI; si está, no se estima | número (puede ser negativo) |
 | `audio.scale` | Opcional, solo junto a `offset`: segundos de audio por segundo de MIDI | número positivo |
-| `text.language`, `text.subtitles`, `publish.privacy` | Reservadas: todavía no hacen nada | |
 
 ## Datos de la pieza
 
@@ -69,9 +88,9 @@ box_opacity = 0.45         # 0 transparente, 1 opaco
 
 ### Fondo
 
-`background` es un archivo de imagen (PNG, JPG, WebP…). Se recorta para llenar el video, así que conviene que sea 16:9. La ruta es relativa al archivo que la declara: en `piece.toml`, a la carpeta de la pieza; en `config/pipeline.toml`, a `config/`. Si no existe, es un error.
+`background` es un archivo de imagen (PNG, JPG, WebP…). Se recorta para llenar el video, así que conviene que sea 16:9. La ruta es relativa al archivo que la declara: en `piece.toml`, a la carpeta de la pieza; en un archivo de `--config`, a su carpeta. Si no existe, es un error.
 
-El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SOURCE.md): un degradado de lapislázuli a verde azulado, propio y CC0. El repo es público: solo se suben imágenes propias, de dominio público o con licencia libre (CC0, CC-BY, CC-BY-SA), con su fuente y licencia anotadas junto al archivo. Con Docker, la imagen tiene que estar en la carpeta de piezas o en `assets/` (las carpetas montadas).
+El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SOURCE.md): un degradado de lapislázuli a verde azulado, propio y CC0. El repo es público: solo se suben imágenes propias, de dominio público o con licencia libre (CC0, CC-BY, CC-BY-SA), con su fuente y licencia anotadas junto al archivo. La imagen tiene que estar en una carpeta que el comando vea ([carpetas](uso.md#carpetas-que-ve-el-comando)).
 
 ### Colores de las manos
 
@@ -79,7 +98,7 @@ El fondo por defecto es [`assets/backgrounds/calm.png`](../assets/backgrounds/SO
 
 ### Separación de manos
 
-`hands.split` decide cuándo cada mano tiene su color. Se fija en `config/pipeline.toml` y cada pieza puede cambiarlo en su `piece.toml`:
+`hands.split` decide cuándo cada mano tiene su color. Se fija en tu configuración de canal y cada pieza puede cambiarlo en su `piece.toml`:
 
 ```toml
 [style.hands]
@@ -154,7 +173,9 @@ El guion del Arabesque está en [guion-arabesque.md](guion-arabesque.md).
 ## Comandos
 
 ```text
-piano-video [--config ARCHIVO] <comando> PIEZA [opciones]
+piano-video setup [--gpu nvidia|intel] [--source RUTA_O_URL]
+piano-video <comando> PIEZA [opciones]
+piano-video --version
 ```
 
 | Comando | Qué hace |
@@ -164,18 +185,4 @@ piano-video [--config ARCHIVO] <comando> PIEZA [opciones]
 | `preview --at SEGUNDOS` | Guarda `preview.png`: las notas y el texto como se ven en ese segundo del video |
 | `render` | Genera `<pieza>.mp4` |
 
-`render` y `preview` aceptan `--output CARPETA`, `--audio synth|ARCHIVO` y `--audio-offset SEGUNDOS`:
-
-```bash
-docker compose run --rm pipeline render pieces/arabesque --audio synth
-docker compose run --rm pipeline render pieces/arabesque --audio pieces/arabesque/otra.wav
-docker compose run --rm pipeline render pieces/arabesque --audio-offset -1.95
-```
-
-Con Docker, la carpeta de `--output` tiene que estar montada: usa una dentro de `output/` o monta la tuya (`docker compose run --rm -v "$PWD/videos:/videos" pipeline render pieces/arabesque --output /videos`, con la carpeta creada antes). Fuera de una carpeta montada es un error, porque el archivo se perdería. Si falla por permisos, ejecuta `export HOST_UID=$(id -u) HOST_GID=$(id -g)` y revisa que la carpeta sea tuya.
-
-La ruta de `--audio` es relativa a la carpeta actual y, con Docker, tiene que estar en una carpeta montada (por ejemplo `pieces/`). Al nombrar otro archivo se ignoran el `audio.offset` y el `audio.scale` de la pieza, que eran de la otra grabación.
-
-## Lo que falta
-
-La carpeta de piezas local se elige con `PIECES_DIR` en `.env` ([Cómo usarlo](uso.md#canciones-en-otra-carpeta)). La descarga desde Drive y la cuenta de YouTube son de [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts), no de este repo.
+`render` y `preview` aceptan además `--output CARPETA` y `--gpu nvidia|intel`. Todos aceptan `--json`, `--verbose` y `--mount CARPETA`. Instalación y ejemplos: [Cómo usarlo](uso.md).

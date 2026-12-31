@@ -13,5 +13,5 @@ Límites conocidos del código actual.
 | Velocidad | El dibujo es por CPU (`llvmpipe`) salvo que se active la GPU; la codificación siempre es por CPU |
 | Versiones | La imagen fija MIDIVisualizer y `uv.lock`, pero no los paquetes de Debian |
 | `preview` | Los efectos solo acumulan los 3 s anteriores al cuadro |
-| Claves sin uso | `text.language`, `text.subtitles` y `publish.privacy` se aceptan y no hacen nada |
-| Nombre por defecto | `config/pipeline.toml` trae el nombre del pianista; quien reutilice el repo debe cambiarlo |
+| Rutas en el comando instalado | Docker solo ve las carpetas montadas; un archivo nombrado en un TOML fuera de ellas necesita `--mount` |
+| Versión de la imagen | `setup` construye desde `main`; si va más adelante que el comando instalado, lo avisa |

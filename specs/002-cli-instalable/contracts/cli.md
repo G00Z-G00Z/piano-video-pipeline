@@ -37,6 +37,8 @@ Las rutas escritas en un TOML son relativas a ese archivo. Las escritas como arg
 | `--width`, `--height`, `--fps` | `video.*` |
 | `--set CLAVE=VALOR` (repetible) | cualquier clave; VALOR se lee como TOML y, si no lo es, como texto |
 
+Si una clave llega por `--set` y por su opción, gana la opción.
+
 Solo de `render` y `preview`:
 
 | Opción | Qué hace |
@@ -46,7 +48,7 @@ Solo de `render` y `preview`:
 
 Comunes: `--config`, `--json`, `--verbose`, `--mount CARPETA` (repetible; carpeta extra de solo lectura para rutas que un TOML nombre fuera de las conocidas).
 
-El comando del equipo monta solo: la carpeta actual, la pieza, las carpetas de cada archivo nombrado en un argumento (lectura) y la de salida (escritura).
+El comando del equipo monta solo: la carpeta actual, la pieza, las carpetas de cada archivo nombrado en un argumento (lectura) y la de salida (escritura). No monta `/`, `/tmp` ni carpetas del sistema: taparían las de la imagen.
 
 ## Salida
 

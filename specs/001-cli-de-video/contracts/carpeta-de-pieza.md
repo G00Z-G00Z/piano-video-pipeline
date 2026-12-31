@@ -4,7 +4,7 @@ Es la única entrada del pipeline, igual para la línea de comandos, el [futuro 
 
 ```text
 mi-vals/                 # el nombre de la carpeta es el nombre de la salida
-├── piece.toml           # obligatorio
+├── piece.toml           # opcional si título, compositor y MIDI llegan como argumentos
 ├── recording.mid        # obligatorio (nombre libre, lo dice piece.midi)
 ├── recording.mp3        # si audio.source = "file"
 ├── score.musicxml       # opcional (piece.score)
