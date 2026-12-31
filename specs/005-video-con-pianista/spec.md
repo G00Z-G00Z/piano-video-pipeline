@@ -45,6 +45,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 ### Historia 3: en piano-video-scripts (P3, después de terminar lo anterior)
 
 1. **Dado** el video de la cámara en la carpeta de Drive de la pieza, **cuando** corro `fetch`, **entonces** lo baja junto con el MIDI y el audio.
+
 ### Casos límite
 
 - Video del teléfono con cuadros por segundo variables o con la rotación anotada en el archivo: sale derecho y sin desfasarse.
