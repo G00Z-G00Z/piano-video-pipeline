@@ -24,6 +24,10 @@ def test_example_piece_loads():
     assert 4 <= len(piece.cards) <= 6
 
 
+def test_the_factory_settings_name_no_pianist(tmp_path):
+    assert load_piece(make_piece(tmp_path), DEFAULTS).pianist == ""
+
+
 def test_piece_overrides_defaults(tmp_path):
     piece = load_piece(make_piece(tmp_path, '[video]\nfps = 30\n[style.hands]\nleft = "#000000"\n'), DEFAULTS)
     assert piece.video.fps == 30 and piece.video.width == 1920
@@ -52,6 +56,8 @@ def test_background_is_relative_to_the_file_that_declares_it(tmp_path):
         ("[video]\nwidth = 1919\n", "video.width"),
         ("[nada]\nx = 1\n", "nada"),
         ('[style]\ntheme = "calm"\n', "style.theme"),
+        ('[publish]\nprivacy = "private"\n', "publish"),
+        ('[text]\nlanguage = "es"\n', "text"),
         ('[style.hands]\nleft = "red"\n', "style.hands.left"),
         ('[style.hands]\nsplit = "score"\n', "style.hands.split"),
         ("[style.card]\nbox_opacity = 2\n", "box_opacity"),

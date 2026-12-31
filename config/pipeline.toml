@@ -2,7 +2,7 @@
 # Ver docs/configuracion.md
 
 [channel]
-pianist = "Eduardo Gómez"  # quién toca: sale en la portada y el crédito; "" lo quita
+pianist = ""  # quién toca: sale en la portada y el crédito; "" lo quita
 
 [video]
 width = 1920
@@ -54,10 +54,3 @@ show-score = false
 [audio]
 source = "synth"  # "synth" (FluidSynth) o "file" (audio grabado)
 soundfont = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
-
-[text]
-language = "es"
-subtitles = "en"
-
-[publish]
-privacy = "private"
