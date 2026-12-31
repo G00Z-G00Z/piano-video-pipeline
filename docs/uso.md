@@ -18,13 +18,13 @@ piano-video setup        # descarga la imagen de Docker; la primera vez tarda un
 Para fijar una versión (comando e imagen quedan iguales), instala la etiqueta:
 
 ```bash
-uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline@v0.4.0#subdirectory=launcher"
+uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline@v0.5.0#subdirectory=launcher"
 piano-video setup
 ```
 
 Con la versión fija, `uv tool upgrade` no cambia de versión: para pasar a otra, repite `uv tool install --force` con la etiqueta nueva y `piano-video setup`.
 
-`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.4.0`, o `--source` con la carpeta de un clon.
+`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.5.0`, o `--source` con la carpeta de un clon.
 
 ## Ejemplos
 

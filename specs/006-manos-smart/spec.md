@@ -1,6 +1,6 @@
 # Especificación: separar las manos sin partitura (`smart`)
 
-**Carpeta**: `specs/006-manos-smart` | **Creada**: 2026-12-31 | **Estado**: implementada en `main`; falta publicarla en una versión
+**Carpeta**: `specs/006-manos-smart` | **Creada**: 2026-12-31 | **Estado**: implementada; sale en la versión 0.5.0
 
 [Plan](plan.md) | [Tareas](tasks.md) | [Configuración](../../docs/configuracion.md#separación-de-manos)
 
@@ -55,14 +55,26 @@ En los dos casos se anota la pieza y el resultado en la tabla de abajo.
 | Arabesque | 480 | 188 (39 %) | 4 (0.8 %) | Partitura de Mutopia |
 | Ballade | 860 | 108 (13 %) | 2 (0.2 %) | Reparto hecho por Claude y aceptado por Edu |
 
+Piezas que **no** se usaron para ajustar, medidas el 2026-12-31 con las partituras que trae [music21](https://pypi.org/project/music21/) 10.5.3 (no se copian a este repo):
+
+| Pieza | Notas | `pitch` | `smart` | Archivo en `music21/corpus/` |
+| --- | --- | --- | --- | --- |
+| Joplin, *Maple Leaf Rag* | 2312 | 370 (16 %) | 32 (1.4 %) | `joplin/maple_leaf_rag.mxl` |
+| Mozart, K. 545, exposición | 191 | 36 (19 %) | 9 (4.7 %) | `mozart/k545/movement1_exposition.mxl` |
+| Chopin, Mazurka op. 6 n.º 2 | 787 | 148 (19 %) | 70 (8.9 %) | `chopin/mazurka06-2.krn` (sin desplegar repeticiones) |
+| Schoenberg, op. 19 n.º 2 | 92 | 51 (55 %) | 49 (53 %) | `schoenberg/opus19/movement2.mxl` |
+| Schoenberg, op. 19 n.º 6 | 53 | 15 (28 %) | 14 (26 %) | `schoenberg/opus19/movement6.mxl` |
+
+Los pesos no se cambiaron después de medir.
+
 ## Criterios de éxito
 
-- **SC-001**: En una pieza con partitura de referencia, `smart` se equivoca en menos notas que `pitch`.
-- **SC-002**: Propuesto, sin aprobar por Edu: menos de 2 % de notas equivocadas en una pieza que no se usó para ajustar.
+- **SC-001**: En una pieza con partitura de referencia, `smart` se equivoca en menos notas que `pitch`. **Cumplido** en las siete piezas medidas.
+- **SC-002**: Propuesto, sin aprobar por Edu: menos de 2 % de notas equivocadas en una pieza que no se usó para ajustar. **No se cumple** en general: solo en una de las cinco.
 
 ## Límites de lo medido
 
-Los pesos se ajustaron mirando estas dos piezas y son sensibles: con valores cercanos hubo hasta 23 errores. La referencia de la Ballade usa criterios parecidos a los de `smart`, así que la favorece. SC-002 no se ha probado con ninguna pieza nueva, y no se ha generado un video completo con `smart`.
+Los pesos se ajustaron mirando estas dos piezas y son sensibles: con valores cercanos hubo hasta 23 errores. La referencia de la Ballade usa criterios parecidos a los de `smart`, así que la favorece. En piezas nuevas el error va de 1 % a 9 % en música tonal, y en música donde las manos se enciman (Schoenberg) casi no mejora a `pitch`. Todo se midió con notas de partitura, no con grabaciones. Si hay una partitura libre, sigue siendo mejor usarla.
 
 ## Fuera de alcance
 
