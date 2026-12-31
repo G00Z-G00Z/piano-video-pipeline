@@ -1,6 +1,6 @@
 # Especificación: separar las manos sin partitura (`smart`)
 
-**Carpeta**: `specs/006-manos-smart` | **Creada**: 2026-12-31 | **Estado**: implementada; sale en la versión 0.5.0
+**Carpeta**: `specs/006-manos-smart` | **Creada**: 2026-12-31 | **Estado**: implementada y publicada en la versión 0.5.0
 
 [Plan](plan.md) | [Tareas](tasks.md) | [Configuración](../../docs/configuracion.md#separación-de-manos)
 
