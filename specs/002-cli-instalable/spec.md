@@ -1,6 +1,6 @@
 # Especificación: CLI instalable
 
-**Carpeta**: `specs/002-cli-instalable` | **Creada**: 2026-12-30 | **Estado**: implementada; `--gpu` sin probar en hardware
+**Carpeta**: `specs/002-cli-instalable` | **Creada**: 2026-12-30 | **Estado**: implementada; `--gpu` probado con un cuadro en NVIDIA; Intel sin probar
 
 **Origen**: Edu: un comando, "súper simple", que genera **un video por llamada**, totalmente configurable por TOML o por argumentos, con preview, GPU opcional, buen reporte de errores, preferentemente Docker pero instalable con `uv`. **No sube videos.**
 

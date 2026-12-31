@@ -7,7 +7,7 @@ Este es el diseño. Hoy existen la validación de la configuración, el render y
 | Paso | Entrada | Salida | Fase 1 (desde el repo) | Fase 2 (automático) |
 | --- | --- | --- | --- | --- |
 | 1. Grabar | Mi interpretación | `.mid` y audio | Yo, en el piano | Igual |
-| 2. Obtener | Grabación | Carpeta de la pieza | Carpeta local o descarga de Drive | [n8n](n8n-drive.md) detecta el archivo |
+| 2. Obtener | Grabación | Carpeta de la pieza | Carpeta local o descarga de Drive | n8n detecta el archivo ([plan](plan.md#después)) |
 | 3. Guion | MIDI, comentarios | Guion ES + subtítulos EN | Claude; yo apruebo | Aprobación por correo |
 | 4. Manos | Partitura MusicXML (opcional) + MIDI | Mano de cada nota | Parangonar | Igual |
 | 5. Audio | MIDI + soundfont, o audio grabado | `.wav` | FluidSynth, o ffmpeg + [alineación](#audio) | Igual |

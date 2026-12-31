@@ -8,15 +8,15 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 
 ## Estado
 
-**Prueba de concepto.** Ya genera el video del Arabesque; falta revisarlo y publicarlo.
+Ya genera el video y la miniatura del Arabesque. Antes de publicar videos reales falta aprobar su texto en pantalla ([borrador](docs/guion-arabesque.md)).
 
 | Parte | Estado |
 | --- | --- |
 | Configuración y validación (`piano-video`) | Funciona |
-| Render del video en Docker | Funciona (prueba de concepto) |
-| Miniatura automática | Funciona; falta verla con una grabación real |
-| CLI instalable (fase 1) | Funciona; falta probarla con GPU |
-| Drive y YouTube (fase 2, [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts)) | Subida con confirmación; lo demás especificado |
+| Render del video en Docker | Funciona |
+| Miniatura automática | Funciona |
+| CLI instalable (fase 1) | Funciona |
+| Drive y YouTube (fase 2, [piano-video-scripts](https://github.com/G00Z-G00Z/piano-video-scripts)) | Funciona: [subir una canción nueva](https://github.com/G00Z-G00Z/piano-video-scripts/blob/main/docs/nueva-cancion.md) |
 
 ## Cómo correrlo
 
@@ -61,9 +61,6 @@ Empieza en [docs/](docs/README.md):
 - [Configuración](docs/configuracion.md)
 - [Docker y nube](docs/docker.md)
 - [Guion del Arabesque (borrador)](docs/guion-arabesque.md)
-- [Mi setup](docs/setup.md)
-- [Integración con n8n y Google Drive](docs/n8n-drive.md)
-- [Investigación de herramientas](docs/investigacion.md)
 
 ## Licencia
 

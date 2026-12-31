@@ -37,4 +37,4 @@
 
 ## Sin verificar
 
-El CI cubre la imagen completa y el render con el comando instalado. `--gpu` solo tiene pruebas de los argumentos de Docker: falta probarlo en un equipo con GPU NVIDIA e Intel.
+El CI cubre la imagen completa y el render con el comando instalado. `--gpu` se probó en un equipo con NVIDIA sacando un cuadro; falta un render completo con la CLI y probarlo con Intel.
