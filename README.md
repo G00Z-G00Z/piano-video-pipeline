@@ -8,7 +8,7 @@ El repo no dibuja nada por su cuenta: el fondo, el teclado, las notas y los efec
 
 ## Estado
 
-Ya genera el video y la miniatura del Arabesque. Antes de publicar videos reales falta aprobar su texto en pantalla ([borrador](docs/guion-arabesque.md)).
+Ya genera el video y la miniatura del Arabesque.
 
 | Parte | Estado |
 | --- | --- |
@@ -60,7 +60,7 @@ Empieza en [docs/](docs/README.md):
 - [Arquitectura del código](docs/arquitectura/README.md)
 - [Configuración](docs/configuracion.md)
 - [Docker y nube](docs/docker.md)
-- [Guion del Arabesque (borrador)](docs/guion-arabesque.md)
+- [Guion del Arabesque](docs/guion-arabesque.md)
 
 ## Licencia
 

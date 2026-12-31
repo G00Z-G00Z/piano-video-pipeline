@@ -11,5 +11,5 @@
 | [Pipeline](pipeline.md) | Los pasos desde la grabación hasta YouTube |
 | [Arquitectura](arquitectura/README.md) | Capas del código, flujos, módulos y librerías |
 | [Configuración](configuracion.md) | Qué se puede ajustar por canal y por pieza |
-| [Guion del Arabesque](guion-arabesque.md) | Borrador del texto en pantalla y sus fuentes |
+| [Guion del Arabesque](guion-arabesque.md) | Texto en pantalla y sus fuentes |
 | [Docker](docker.md) | La imagen publicada, `docker run`, GPU, construcción, versiones y nube |

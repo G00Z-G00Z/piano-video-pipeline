@@ -1,8 +1,8 @@
-# Guion del Arabesque (BORRADOR)
+# Guion del Arabesque
 
 [← Documentación](README.md)
 
-> **Borrador pendiente de aprobación.** El video no se publica hasta que yo apruebe este texto.
+Texto aprobado el 2026-12-31.
 
 El texto en pantalla vive en [`pieces/arabesque/narration.toml`](../pieces/arabesque/narration.toml). Los tiempos son segundos de la pieza (0 = primera nota).
 
