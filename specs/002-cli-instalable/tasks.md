@@ -32,7 +32,7 @@
 
 ## Pendiente (convergencia)
 
-- [ ] T017 Publicar la versión 0.3.0 subiendo la etiqueta `v0.3.0` per FR-013 (partial)
+- [x] T017 Publicar la versión 0.3.0 subiendo la etiqueta `v0.3.0` per FR-013 (partial)
 - [ ] T018 Probar `--gpu nvidia` e `--gpu intel` en hardware, también con la imagen publicada `-gpu`, per FR-007 (partial)
 
 ## Sin verificar
