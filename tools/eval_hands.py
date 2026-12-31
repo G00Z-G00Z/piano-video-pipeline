@@ -16,7 +16,11 @@ from piano_video.domain.notes import LEFT, Note
 
 
 def reference(score: Path, bpm: float | None) -> tuple[list[Note], list[str], float]:
-    part = unfold_part_maximal(partitura.load_musicxml(str(score)).parts[0])
+    part = partitura.load_score(str(score)).parts[0]
+    try:
+        part = unfold_part_maximal(part)
+    except AttributeError:  # partitura cannot unfold some Humdrum files; repeats count once
+        print("aviso: no se pudieron desplegar las repeticiones")
     if bpm is None:
         bpm = next((t.bpm for t in part.iter_all(Tempo)), 100)
     seconds = 60 / bpm
@@ -36,7 +40,7 @@ def wrong(notes: list[Note], truth: list[str], known: dict[int, str]) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("score", type=Path, help="MusicXML de una parte con dos pentagramas")
+    parser.add_argument("score", type=Path, help="partitura (MusicXML o Humdrum) de una parte con dos pentagramas")
     parser.add_argument("--bpm", type=float, help="negras por minuto, en lugar del tempo de la partitura")
     args = parser.parse_args()
     notes, truth, bpm = reference(args.score, args.bpm)

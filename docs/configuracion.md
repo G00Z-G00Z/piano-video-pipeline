@@ -142,7 +142,7 @@ Con partituras como referencia (notas tomadas de la partitura, no de una grabaci
 | Arabesque (480 notas, edición real) | 188 | 4 |
 | Ballade (860 notas, asignación propia) | 108 | 2 |
 
-Los pesos de `smart` se ajustaron mirando esas dos piezas, así que en una pieza nueva espera más errores.
+Los pesos de `smart` se ajustaron mirando esas dos piezas. En cinco que no se usaron para ajustar, el error fue de 1 a 9 % en Joplin, Mozart y Chopin, y de 26 a 53 % en Schoenberg ([detalle](../specs/006-manos-smart/spec.md#cómo-se-mide-en-una-pieza-nueva)).
 
 ### Correcciones a mano
 

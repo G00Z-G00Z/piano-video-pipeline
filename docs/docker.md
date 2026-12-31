@@ -25,7 +25,7 @@ Está en Docker Hub: [`g00zg00z/piano-video`](https://hub.docker.com/r/g00zg00z/
 Sin `uv`, la imagen es la misma CLI: recibe los [mismos subcomandos y argumentos](uso.md#ejemplos).
 
 ```bash
-alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" g00zg00z/piano-video:0.4.0'
+alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" g00zg00z/piano-video:0.5.0'
 piano-video render mi-vals
 ```
 
@@ -52,7 +52,7 @@ lib=/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.$driver
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
   --gpus all -e PIANO_VIDEO_VGL_DEVICE=egl -e NVIDIA_DRIVER_CAPABILITIES=all \
   --mount "type=bind,source=$lib,target=$lib,readonly" \
-  g00zg00z/piano-video:0.4.0-gpu render mi-vals
+  g00zg00z/piano-video:0.5.0-gpu render mi-vals
 ```
 
 El `--mount` de `libnvidia-gpucomp.so` es porque algunas versiones del toolkit no montan esa librería.
@@ -65,7 +65,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
   --group-add "$(getent group video | cut -d: -f3)" \
   --group-add "$(getent group render | cut -d: -f3)" \
   -e PIANO_VIDEO_VGL_DEVICE=/dev/dri/card1 \
-  g00zg00z/piano-video:0.4.0-gpu render mi-vals
+  g00zg00z/piano-video:0.5.0-gpu render mi-vals
 ```
 
 ## La imagen por dentro
@@ -85,7 +85,7 @@ Para el comando instalado:
 
 ```bash
 piano-video setup --source .                                        # desde un clon
-piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.4.0
+piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#v0.5.0
 ```
 
 A mano (`--target runtime` o `gpu`):

@@ -2,4 +2,4 @@
 
 # Also the image tag that `setup` pulls. It must match the root pyproject.toml
 # (checked by the tests and by the publish workflow).
-__version__ = "0.4.0"
+__version__ = "0.5.0"

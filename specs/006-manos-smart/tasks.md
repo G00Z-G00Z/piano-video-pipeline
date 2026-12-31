@@ -7,5 +7,5 @@
 - [x] T003 `tools/eval_hands.py` y la tabla de resultados
 - [ ] T004 Publicar la versión y fijarla en piano-video-scripts
 - [ ] T005 Enseñar `smart` y las secciones a las skills `buscar-partitura` y `generar-video`
-- [ ] T006 Medir una pieza que no se usó para ajustar (SC-002)
+- [x] T006 Medir piezas que no se usaron para ajustar (SC-002: no se cumple en general)
 - [ ] T007 Generar un video completo con `smart` y que Edu lo revise

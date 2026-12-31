@@ -31,7 +31,7 @@ piano-video render mi-vals               # output/mi-vals/mi-vals.mp4 y .jpg (mi
 piano-video thumbnail mi-vals            # solo la miniatura
 ```
 
-También se puede usar la imagen publicada directamente con `docker run`: ver [Docker](docs/docker.md). Para fijar una versión, instala la etiqueta `@v0.4.0` ([cómo](docs/uso.md#instalar)).
+También se puede usar la imagen publicada directamente con `docker run`: ver [Docker](docs/docker.md). Para fijar una versión, instala la etiqueta `@v0.5.0` ([cómo](docs/uso.md#instalar)).
 
 Una pieza es una carpeta con tu MIDI, tu audio y un `piece.toml` corto, en cualquier lugar. Para trabajar en el código se usa [Docker Compose desde el clon](docs/uso.md#desde-el-clon-desarrollo).
 
