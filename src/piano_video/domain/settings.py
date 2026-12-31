@@ -108,6 +108,10 @@ _SCHEMA = {
 }
 
 
+# the command line options that can stand in for piece.toml
+_OPTIONS = {"piece.title": "--title", "piece.composer": "--composer", "piece.midi": "--midi"}
+
+
 def _table(settings: Mapping, name: str) -> Mapping:
     value = settings
     for part in name.split("."):
@@ -131,7 +135,9 @@ def _check_keys(settings: Mapping) -> None:
 def _required(settings: Mapping, section: str, key: str):
     table = _table(settings, section)
     if key not in table:
-        raise ConfigError(f"falta {section}.{key}")
+        name = f"{section}.{key}"
+        option = _OPTIONS.get(name)
+        raise ConfigError(f"falta {name}" + (f": escríbelo en piece.toml o usa {option}" if option else ""))
     return table[key]
 
 

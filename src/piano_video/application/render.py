@@ -2,11 +2,12 @@
 
 import tempfile
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from piano_video.application.ports import Tools
 from piano_video.domain.alignment import AudioAlignment, estimate_alignment
+from piano_video.domain.errors import ConfigError
 from piano_video.domain.hands import assign_channels, release_before_restrike, single_hand
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.overlay import build_overlay
@@ -17,11 +18,27 @@ from piano_video.domain.timeline import fall_seconds, plan_timeline
 PREVIEW_WARMUP_SECONDS = 3.0
 
 
-class RenderPiece:
-    def __init__(self, tools: Tools, log: Callable[[str], None] = print):
-        self.tools, self.log = tools, log
+@dataclass(frozen=True)
+class RenderResult:
+    path: Path  # the MP4, or the PNG of a preview
+    duration: float  # seconds of the whole video, also for a preview
+    title: str
+    composer: str
+    pianist: str
+    warnings: tuple[str, ...]
 
-    def __call__(self, piece: Piece, output_dir: Path, at: float | None = None) -> Path:
+
+class RenderPiece:
+    def __init__(self, tools: Tools, log: Callable[[str], None] = print, warnings: list[str] | None = None):
+        """`warnings` collects them, so they are still there when the render fails."""
+        self.tools, self.log = tools, log
+        self.warnings = [] if warnings is None else warnings
+
+    def _warn(self, message: str) -> None:
+        self.warnings.append(message)
+        self.log(f"AVISO: {message}")
+
+    def __call__(self, piece: Piece, output_dir: Path, at: float | None = None) -> RenderResult:
         """Write the video, or with `at` only the PNG of the frame at that second of it."""
         video, style = piece.video, piece.style
         notes, pedals = self.tools.midi.read(piece.midi)
@@ -42,7 +59,7 @@ class RenderPiece:
             keys = (style.visualizer["min-key"], style.visualizer["max-key"])
             hidden = sum(1 for n in notes if not keys[0] <= n.pitch <= keys[1])
             if hidden:
-                self.log(f"AVISO: {hidden} notas quedan fuera del teclado (min-key, max-key)")
+                self._warn(f"{hidden} notas quedan fuera del teclado (min-key, max-key)")
             keyboard = style.visualizer["keyboard-size"]
             timeline = plan_timeline(
                 min(n.onset for n in notes),
@@ -54,13 +71,13 @@ class RenderPiece:
                 video.fps,
             )
             if at is not None and not 0 <= at < timeline.duration:
-                raise ValueError(f"--at debe estar entre 0 y {timeline.duration:.1f} s")
+                raise ConfigError(f"--at debe estar entre 0 y {timeline.duration:.1f} s")
             overlay = build_overlay(
                 notes, video, style.text, style.card, piece.title, piece.composer, piece.pianist,
                 piece.cards, timeline.first_note, timeline.duration, keyboard, keys,
             )
             if piece.pianist and overlay.credit is None:
-                self.log("AVISO: no hay espacio fuera de las teclas para el crédito permanente")
+                self._warn("no hay espacio fuera de las teclas para el crédito permanente")
             subtitles = work / "text.ass"
             self.tools.text.write(overlay, video, style, subtitles)
 
@@ -80,21 +97,24 @@ class RenderPiece:
             if at is not None:
                 output = output_dir / "preview.png"
                 self.tools.compositor.still(frames, subtitles=subtitles, at=at, output=output)
-                return output
-            output = output_dir / f"{piece.directory.resolve().name}.mp4"
+                return self._result(piece, output, timeline.duration)
+            output = output_dir / f"{piece.directory.name}.mp4"
             self.log(f"componiendo {output}")
             self.tools.compositor.video(
                 frames, subtitles=subtitles, audio=wav, audio_delay=timeline.audio_delay,
                 fps=video.fps, frame_count=timeline.frames, output=output,
             )
-            return output
+            return self._result(piece, output, timeline.duration)
+
+    def _result(self, piece: Piece, path: Path, duration: float) -> RenderResult:
+        return RenderResult(path, duration, piece.title, piece.composer, piece.pianist, tuple(self.warnings))
 
     def _audio(self, piece: Piece, notes: list[Note], wav: Path) -> AudioAlignment:
         """Write the audio as WAV and say where the MIDI falls inside it."""
         settings = piece.audio
         if settings.source == "synth":
             if settings.offset is not None or settings.scale is not None:
-                self.log("AVISO: audio.offset y audio.scale se ignoran con el audio sintetizado")
+                self._warn("audio.offset y audio.scale se ignoran con el audio sintetizado")
             self.log("sintetizando audio con FluidSynth")
             self.tools.audio.synthesize(piece.midi, settings.soundfont, wav)
             return AudioAlignment(0.0, 1.0, 1.0)
@@ -119,7 +139,7 @@ class RenderPiece:
                 f"residuo {window.residual * 1000:+.1f} ms"
             )
         for warning in alignment.warnings:
-            self.log(f"AVISO: {warning}")
+            self._warn(warning)
         return alignment
 
     def _hands(self, piece: Piece, notes: list[Note]) -> list[Note]:
@@ -138,5 +158,5 @@ class RenderPiece:
                 problem = "no se pudo usar la partitura (ninguna nota emparejada)"
             except ValueError as error:
                 problem = f"no se pudo usar la partitura ({error})"
-        self.log(f"AVISO: {problem}; {fallback}")
+        self._warn(f"{problem}; {fallback}")
         return assign_channels(notes, {}) if split == "pitch" else single_hand(notes)

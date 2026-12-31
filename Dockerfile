@@ -35,7 +35,8 @@ COPY pieces ./pieces
 
 # Software OpenGL; writable caches for any user id (compose runs as the host user).
 ENV PATH=/opt/venv/bin:$PATH HOME=/tmp MPLCONFIGDIR=/tmp/matplotlib \
-    LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe PIANO_VIDEO_CONTAINER=1
+    LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe PIANO_VIDEO_CONTAINER=1 \
+    PIANO_VIDEO_DEFAULTS=/app/config/pipeline.toml
 RUN useradd --create-home app
 USER app
 

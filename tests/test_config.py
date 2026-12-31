@@ -88,6 +88,6 @@ def test_a_misspelled_score_is_an_error(tmp_path):
 
 def test_command_line_audio_drops_the_offset_of_another_recording(tmp_path):
     directory = make_piece(tmp_path, '[audio]\nsource = "file"\nfile = "a.mp3"\noffset = 1.0\nscale = 1.1\n')
-    piece = load_piece(directory, DEFAULTS, {"audio": {"source": "file", "file": "/x/b.wav"}})
+    piece = load_piece(directory, DEFAULTS, overrides={"audio": {"source": "file", "file": "/x/b.wav"}})
     assert piece.audio.file == Path("/x/b.wav") and piece.audio.offset is None
     assert piece.audio.scale is None

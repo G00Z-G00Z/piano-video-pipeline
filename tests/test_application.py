@@ -5,6 +5,7 @@ import pytest
 
 from piano_video.application.ports import Tools
 from piano_video.application.render import RenderPiece
+from piano_video.domain.errors import ConfigError
 from piano_video.domain.notes import LEFT, RIGHT, Note
 from piano_video.domain.settings import AudioSettings, Piece, Style, VideoFormat
 
@@ -59,7 +60,7 @@ def piece(tmp_path, score=None, split="auto"):
 
 def run(tmp_path, fake, at=None, **kwargs):
     tools = Tools(midi=fake, audio=fake, matcher=fake, visualizer=fake, text=fake, compositor=fake)
-    return RenderPiece(tools, fake.logs.append)(piece(tmp_path, **kwargs), tmp_path / "out", at=at)
+    return RenderPiece(tools, fake.logs.append)(piece(tmp_path, **kwargs), tmp_path / "out", at=at).path
 
 
 def test_notes_and_audio_share_one_timeline(tmp_path):
@@ -135,5 +136,14 @@ def test_preview_renders_only_a_short_run_up_to_the_frame(tmp_path):
 
 
 def test_preview_outside_the_video_is_an_error(tmp_path):
-    with pytest.raises(ValueError, match="--at"):
+    with pytest.raises(ConfigError, match="--at"):
         run(tmp_path, Fake(), at=999)
+
+
+def test_the_result_carries_the_piece_and_its_warnings(tmp_path):
+    fake = Fake(fail_match=True)
+    tools = Tools(midi=fake, audio=fake, matcher=fake, visualizer=fake, text=fake, compositor=fake)
+    result = RenderPiece(tools, fake.logs.append)(piece(tmp_path, tmp_path / "s.musicxml"), tmp_path / "out")
+    assert (result.title, result.composer, result.pianist) == ("T", "C", "Ana")
+    assert result.duration > 0 and result.path.suffix == ".mp4"
+    assert any("no se pudo usar la partitura" in warning for warning in result.warnings)

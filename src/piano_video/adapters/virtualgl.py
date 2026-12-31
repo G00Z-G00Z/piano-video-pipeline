@@ -27,6 +27,6 @@ def gpu_renderer(glxinfo: str) -> str:
     if renderer is None or any(name in renderer.lower() for name in _SOFTWARE_RENDERERS):
         raise RuntimeError(
             f"se pidió dibujar con GPU pero OpenGL usa {renderer or 'un renderizador desconocido'}; "
-            "revisa la configuración (docs/uso.md) o quita el archivo compose.gpu-*.yaml de COMPOSE_FILE"
+            "revisa la configuración (docs/uso.md) o no pidas GPU (--gpu, o compose.gpu-*.yaml en COMPOSE_FILE)"
         )
     return renderer

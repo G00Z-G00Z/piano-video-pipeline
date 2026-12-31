@@ -15,7 +15,6 @@ from piano_video.domain.timeline import intro_warning
 from piano_video.domain.visualizer import OPTIONS
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULTS = ["--config", str(ROOT / "config" / "pipeline.toml")]
 
 
 def make_piece(directory: Path, extra: str = "", card: str = "") -> str:
@@ -31,7 +30,7 @@ def card(es: str = "Hola", start: float = 0, end: float = 30) -> str:
 
 
 def validate(directory: str, *flags: str) -> int:
-    return main([*DEFAULTS, "validate", directory, *flags])
+    return main(["validate", directory, *flags])
 
 
 def test_only_paths_under_a_mount_survive_the_container():
@@ -58,7 +57,7 @@ def test_output_that_the_container_would_discard_is_an_error(tmp_path, capsys, m
     monkeypatch.setenv("PIANO_VIDEO_CONTAINER", "1")
     write_midi(tmp_path / "a.mid", [Note(1.0, 0.5, 60, 70)], [])
     args = [command[0], make_piece(tmp_path), *command[1:], "--output", str(tmp_path / "out")]
-    assert main([*DEFAULTS, *args]) == 1
+    assert main(args) == 2
     assert "se perdería" in capsys.readouterr().err
 
 
@@ -70,7 +69,7 @@ def test_an_unwritable_output_explains_ownership(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr("piano_video.cli.RenderPiece.__call__", deny)
     directory = make_piece(tmp_path)
     write_midi(tmp_path / "a.mid", [Note(1.0, 0.5, 60, 70)], [])
-    assert main([*DEFAULTS, "render", directory, "--output", str(tmp_path)]) == 1
+    assert main(["render", directory, "--output", str(tmp_path)]) == 2
     error = capsys.readouterr().err
     assert "HOST_UID" in error and "HOST_GID" in error and "chown" in error
 
@@ -86,7 +85,7 @@ def test_an_unreadable_midi_says_why(tmp_path, content):
 
 def test_validate_reads_the_midi(tmp_path, capsys):
     (tmp_path / "a.mid").write_bytes(b"junk")
-    assert validate(make_piece(tmp_path)) == 1
+    assert validate(make_piece(tmp_path)) == 2
     assert "a.mid" in capsys.readouterr().err
 
 
@@ -101,7 +100,7 @@ def test_validate_says_which_files_it_did_not_check(tmp_path, capsys):
     [("x" * 60, "parte la palabra"), ("palabra " * 120, "reparte")],
 )
 def test_validate_checks_that_cards_fit(tmp_path, capsys, es, message):
-    assert validate(make_piece(tmp_path, card=card(es, end=90))) == 1
+    assert validate(make_piece(tmp_path, card=card(es, end=90))) == 2
     error = capsys.readouterr().err
     assert message in error and "style.card" in error
 
@@ -143,7 +142,7 @@ def test_validate_warns_about_an_early_card(tmp_path, capsys):
     ],
 )
 def test_validate_rejects_bad_visualizer_options(tmp_path, capsys, line, message):
-    assert validate(make_piece(tmp_path, f"[style.visualizer]\n{line}\n")) == 1
+    assert validate(make_piece(tmp_path, f"[style.visualizer]\n{line}\n")) == 2
     assert message in capsys.readouterr().err
 
 
