@@ -8,4 +8,4 @@
 - [ ] T004 Publicar la versión y fijarla en piano-video-scripts
 - [ ] T005 Enseñar `smart` y las secciones a las skills `buscar-partitura` y `generar-video`
 - [x] T006 Medir piezas que no se usaron para ajustar (SC-002: no se cumple en general)
-- [ ] T007 Generar un video completo con `smart` y que Edu lo revise
+- [ ] T007 Generar un video completo con `smart` (hecho el 2026-12-31 con un MIDI de la partitura del Arabesque, sin la imagen 0.5.0) y que Edu lo revise
