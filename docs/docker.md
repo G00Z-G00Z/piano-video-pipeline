@@ -11,7 +11,7 @@ El [`Dockerfile`](../Dockerfile) tiene varias etapas:
 
 La imagen se usa de dos maneras:
 
-- **Comando instalado** ([`launcher/`](../launcher/)): `piano-video setup` la construye como `piano-video-pipeline:<versión>` (o `-gpu`) y cada llamada hace un `docker run` con tu usuario, tus carpetas montadas en la misma ruta y la carpeta actual como carpeta de trabajo.
+- **Comando instalado** ([`launcher/`](../launcher/)): `piano-video setup` la descarga de Docker Hub (o la construye con `--source`) como `piano-video-pipeline:<versión>` (o `-gpu`) y cada llamada hace un `docker run` con tu usuario, tus carpetas montadas en la misma ruta y la carpeta actual como carpeta de trabajo.
 - **Docker Compose**, para desarrollar:
 
 ```bash

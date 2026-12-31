@@ -203,3 +203,29 @@ def test_setup_builds_the_target_of_the_gpu(tmp_path, monkeypatch, capsys):
     assert cli.main(["setup", "--source", str(tmp_path), "--gpu", "nvidia"]) == 0
     assert calls == [["docker", "build", "--target", "gpu", "--tag",
                       f"piano-video-pipeline-gpu:{__version__}", str(tmp_path)]]
+
+
+@pytest.mark.parametrize("gpu, suffix", [([], ""), (["--gpu", "intel"], "-gpu")])
+def test_setup_pulls_the_published_image_and_tags_it(monkeypatch, gpu, suffix):
+    calls = []
+
+    class Done:
+        returncode = 0
+
+    monkeypatch.setattr(host, "check_docker", lambda: None)
+    monkeypatch.setattr(host, "image_version", lambda name: __version__)
+    monkeypatch.setattr(cli.subprocess, "run", lambda args, **kwargs: calls.append(args) or Done())
+    assert cli.main(["setup", *gpu]) == 0
+    published = f"g00zg00z/piano-video:{__version__}{suffix}"
+    assert calls == [["docker", "pull", published],
+                     ["docker", "tag", published, f"piano-video-pipeline{suffix}:{__version__}"]]
+
+
+def test_a_failed_pull_suggests_building_from_source(monkeypatch, capsys):
+    class Failed:
+        returncode = 1
+
+    monkeypatch.setattr(host, "check_docker", lambda: None)
+    monkeypatch.setattr(cli.subprocess, "run", lambda args, **kwargs: Failed())
+    assert cli.main(["setup"]) == 1
+    assert f"setup --source {cli.REPOSITORY}" in capsys.readouterr().err

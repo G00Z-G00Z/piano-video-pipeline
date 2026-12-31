@@ -61,4 +61,4 @@ El detalle de cada argumento está en el [contrato de la CLI](contracts/cli.md).
 
 - "Instalable" es un comando en Python, sin dependencias, que corre la imagen de Docker.
 - La imagen se publica en Docker Hub (2026-12-31). Para `linux/amd64`.
-- `setup` la sigue construyendo desde GitHub hasta que exista la primera publicación.
+- `setup` descarga de Docker Hub la imagen de su misma versión (`g00zg00z/piano-video`); con `--source` la construye (2026-12-31).

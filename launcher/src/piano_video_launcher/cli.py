@@ -11,13 +11,14 @@ from pathlib import Path
 from piano_video_launcher import __version__, command, host
 from piano_video_launcher.errors import LauncherError
 
-DEFAULT_SOURCE = "https://github.com/G00Z-G00Z/piano-video-pipeline.git#main"
+PUBLISHED_IMAGE = "g00zg00z/piano-video"
+REPOSITORY = "https://github.com/G00Z-G00Z/piano-video-pipeline.git#main"
 
 HELP = """uso: piano-video COMANDO ...
 
 Genera el video de una pieza de piano (una por llamada). No sube nada.
 
-  setup [--gpu nvidia|intel] [--source RUTA_O_URL]   construye la imagen de Docker (una vez)
+  setup [--gpu nvidia|intel] [--source RUTA_O_URL]   descarga la imagen de Docker (una vez)
   render PIEZA [opciones]                            genera ./output/<pieza>/<pieza>.mp4
   preview PIEZA --at SEGUNDOS [opciones]             guarda un cuadro como PNG
   validate PIEZA [--files] [opciones]                revisa la configuración
@@ -33,26 +34,47 @@ class _Parser(argparse.ArgumentParser):
         raise LauncherError(f"argumentos de setup: {message} (ver `piano-video --help`)")
 
 
+def _pull(image: str, gpu: str | None) -> None:
+    """Download the published image and give it the local name."""
+    published = f"{PUBLISHED_IMAGE}:{__version__}{'-gpu' if gpu else ''}"
+    print(f"descargando {published}", flush=True)
+    for docker_command in (["docker", "pull", published], ["docker", "tag", published, image]):
+        if subprocess.run(docker_command).returncode != 0:
+            raise LauncherError(
+                f"no se pudo descargar {published} (el motivo está arriba); "
+                f"puedes construirla con `piano-video setup{f' --gpu {gpu}' if gpu else ''} --source {REPOSITORY}`",
+                code=1,
+            )
+
+
+def _build(image: str, gpu: str | None, source: str) -> None:
+    print(f"construyendo {image} desde {source} (la primera vez tarda varios minutos)", flush=True)
+    build = ["docker", "build", "--target", "gpu" if gpu else "runtime", "--tag", image, source]
+    if subprocess.run(build, env={**os.environ, "DOCKER_BUILDKIT": "1"}).returncode != 0:
+        raise LauncherError("falló la construcción de la imagen (el motivo está arriba)", code=1)
+
+
 def setup(args: list[str]) -> int:
     parser = _Parser(prog="piano-video setup", add_help=False, allow_abbrev=False)
     parser.add_argument("--gpu", choices=("nvidia", "intel"))
-    parser.add_argument("--source", default=DEFAULT_SOURCE)
+    parser.add_argument("--source")
     options = parser.parse_args(args)
 
     source = options.source
-    if os.path.isdir(source):
-        source = os.path.abspath(source)
-        if not os.path.isfile(os.path.join(source, "Dockerfile")):
-            raise LauncherError(f"--source: {source} no tiene un Dockerfile")
-    elif "://" not in source and not source.startswith("git@"):
-        raise LauncherError(f"--source: no existe la carpeta {source}")
+    if source is not None:
+        if os.path.isdir(source):
+            source = os.path.abspath(source)
+            if not os.path.isfile(os.path.join(source, "Dockerfile")):
+                raise LauncherError(f"--source: {source} no tiene un Dockerfile")
+        elif "://" not in source and not source.startswith("git@"):
+            raise LauncherError(f"--source: no existe la carpeta {source}")
 
     host.check_docker()
     image = command.image_name(options.gpu)
-    print(f"construyendo {image} desde {source} (la primera vez tarda varios minutos)", flush=True)
-    build = ["docker", "build", "--target", "gpu" if options.gpu else "runtime", "--tag", image, source]
-    if subprocess.run(build, env={**os.environ, "DOCKER_BUILDKIT": "1"}).returncode != 0:
-        raise LauncherError("falló la construcción de la imagen (el motivo está arriba)", code=1)
+    if source is None:
+        _pull(image, options.gpu)
+    else:
+        _build(image, options.gpu, source)
     built = host.image_version(image)
     if built != __version__:
         print(

@@ -6,7 +6,7 @@
 
 - **Dentro de la imagen**: el `piano-video` actual, con las capas, argumentos y salida del contrato.
 - **En el equipo**: `launcher/`, un proyecto Python aparte, sin dependencias, con el mismo comando. Se instala con `uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline#subdirectory=launcher"`.
-- **Imagen**: `piano-video-pipeline:<versión>` (y `-gpu`). `setup` la construye con `docker build` desde GitHub o desde `--source`.
+- **Imagen**: `piano-video-pipeline:<versión>` (y `-gpu`). `setup` la descarga de Docker Hub (`g00zg00z/piano-video`) y le pone ese nombre; con `--source` la construye con `docker build`.
 
 ## Diseño del comando del equipo
 

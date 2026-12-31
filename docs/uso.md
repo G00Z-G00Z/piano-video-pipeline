@@ -10,10 +10,12 @@ Necesitas [Docker](https://docs.docker.com/get-docker/) y [uv](https://docs.astr
 
 ```bash
 uv tool install "git+https://github.com/G00Z-G00Z/piano-video-pipeline#subdirectory=launcher"
-piano-video setup        # construye la imagen de Docker; la primera vez tarda varios minutos
+piano-video setup        # descarga la imagen de Docker; la primera vez tarda un poco
 ```
 
 `piano-video` es un comando pequeño que corre esa imagen sobre tus carpetas. Para actualizar: `uv tool upgrade piano-video` y otra vez `piano-video setup`.
+
+`setup` descarga de Docker Hub la imagen de la misma versión que el comando. Para construirla tú (por ejemplo, si la descarga falla): `piano-video setup --source https://github.com/G00Z-G00Z/piano-video-pipeline.git#main`, o `--source` con la carpeta de un clon.
 
 ## Ejemplos
 
@@ -65,10 +67,10 @@ Para varios videos, llama el comando varias veces.
 
 ## Usar la imagen de Docker directamente
 
-Sin `uv`, la imagen de Docker Hub es la misma CLI. Cambia `<usuario>` por el usuario de Docker Hub donde se publica:
+Sin `uv`, la imagen de Docker Hub es la misma CLI.
 
 ```bash
-alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" <usuario>/piano-video'
+alias piano-video='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" g00zg00z/piano-video'
 piano-video render mi-vals
 ```
 

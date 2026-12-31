@@ -9,6 +9,8 @@ piano-video show     PIEZA [opciones]
 piano-video --version
 ```
 
+`setup` descarga `g00zg00z/piano-video:<versión>` (o `<versión>-gpu`) y la deja como `piano-video-pipeline:<versión>` (o `-gpu`); si la descarga falla, termina con 1. Con `--source` la construye desde esa carpeta o URL.
+
 `PIEZA` es la carpeta de [una pieza](../../001-cli-de-video/contracts/carpeta-de-pieza.md).
 
 ## Capas de configuración
