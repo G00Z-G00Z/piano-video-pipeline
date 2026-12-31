@@ -6,6 +6,8 @@
 
 Parte de la [CLI instalable](../002-cli-instalable/spec.md) y de la [carpeta de una pieza](../001-cli-de-video/contracts/carpeta-de-pieza.md). Una pieza sin cámara se sigue generando igual que hoy.
 
+**Miniatura** (Edu, mensaje de voz, 2026-12-31): en la primera versión sale sola del render que ya existe, un cuadro con el título y el pianista al frente y las notas cayendo alrededor. Se construye aparte de este spec y aquí se reutiliza. La miniatura con las manos en el piano queda para una versión posterior.
+
 ## Cómo se ve
 
 Disposición propuesta, en 1920×1080:
@@ -36,10 +38,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 
 ### Historia 2: la miniatura (P1)
 
-1. **Dado** `render`, **entonces** junto al video queda `<pieza>.jpg` con una imagen de Edu tocando, el título y el compositor.
-2. **Dado** `thumbnail PIEZA --at 35`, **entonces** rehago solo la miniatura con el cuadro de ese segundo, en segundos y no en minutos.
-3. **Dado** `--image foto.jpg`, **entonces** usa esa foto en lugar de un cuadro del video.
-4. **Dado** una pieza sin cámara ni foto, **entonces** la miniatura usa el fondo de la pieza.
+1. **Dado** `render` de una pieza con cámara, **entonces** además del video queda la misma miniatura automática que en una pieza sin cámara (título, pianista y notas cayendo), sin pasos extra.
 
 ### Historia 3: ajustar la composición (P2)
 
@@ -60,7 +59,6 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 - Video sin sonido: se pide `--camera-offset`.
 - El reloj del teléfono y el del piano no corren igual: la deriva se corrige en toda la pieza.
 - La proporción de la cámara no coincide con su zona: se recorta, no se deforma.
-- Título largo en la miniatura: se parte en líneas sin salirse.
 
 ## Requisitos funcionales
 
@@ -68,10 +66,10 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 - **FR-002**: DEBE sincronizar la cámara con el MIDI de forma automática, con una desviación de 50 ms o menos, y permitir fijar el desfase a mano.
 - **FR-003**: DEBE usar como sonido la grabación de la pieza o el sintetizado; el micrófono de la cámara sirve para sincronizar, y solo se oye si se pide.
 - **FR-004**: DEBE conservar la portada, el crédito y las tarjetas de narración sin taparme las manos ni las notas.
-- **FR-005**: `render` DEBE generar el video y la miniatura; `thumbnail` DEBE generar solo la miniatura.
-- **FR-006**: La miniatura DEBE ser JPG de 1280×720 y de menos de 2 MB (los límites que usa `upload`).
+- **FR-005**: `render` DEBE generar el video y la miniatura, reutilizando la miniatura automática del render.
+- **FR-006**: Este spec NO DEBE crear una segunda forma de hacer miniaturas en esta versión.
 - **FR-007**: Las notas DEBEN dibujarse con MIDIVisualizer y la composición hacerse con ffmpeg y libass (constitución, III).
-- **FR-008**: `--json` DEBE incluir la ruta de la miniatura.
+- **FR-008**: `--json` DEBE incluir la ruta de la miniatura, igual que sin cámara.
 - **FR-009**: Ningún video ni foto de Edu DEBE entrar a git; `.gitignore` DEBE cubrir también los formatos de teléfono (`.mov`).
 
 ## Criterios de éxito
@@ -85,7 +83,7 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 - "Algunas notas cayendo en una zona" son todas las notas de la pieza, dentro de un área de la pantalla.
 - La cámara es el teléfono, fijo, en horizontal y en una sola toma continua.
 - El archivo de la cámara lo nombra `piece.toml`, como el MIDI y el audio.
-- Al implementar, la constitución (I) se enmienda para decir que la salida incluye la miniatura.
+- La miniatura automática se implementa antes que este spec; su formato y tamaño se definen ahí.
 
 ## Por confirmar
 
@@ -93,4 +91,4 @@ El video del teléfono y el MIDI tienen que ser **la misma toma**: se graba con 
 
 ## Fuera de alcance
 
-Varias cámaras, cortes entre tomas, corrección de color, quitar el fondo del cuarto, video vertical (Reels) y subir desde este repo.
+La miniatura con las manos en el piano (versión posterior), varias cámaras, cortes entre tomas, corrección de color, quitar el fondo del cuarto, video vertical (Reels) y subir desde este repo.
