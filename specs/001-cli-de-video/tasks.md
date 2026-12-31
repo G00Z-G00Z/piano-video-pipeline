@@ -4,7 +4,7 @@
 
 ## Preparación
 
-- [ ] T001 Pasar la rama `claude/project-thread-0fcjwd` a `main` (espera el visto bueno de Edu)
+- [x] T001 Pasar a `main` la versión con MIDIVisualizer y estos specs (aprobado por Edu el 2026-12-30)
 
 ## Frontera "solo videos" (FR-011, FR-012)
 
