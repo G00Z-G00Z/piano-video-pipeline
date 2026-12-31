@@ -8,6 +8,7 @@ Este repo se desarrolla guiado por specs con [Spec Kit](https://github.com/githu
 | --- | --- | --- |
 | 1. Generar videos | [001 Línea de comandos](001-cli-de-video/spec.md) | Implementada |
 | 1. Generar videos | [002 CLI instalable](002-cli-instalable/spec.md) | Implementada; `--gpu` sin probar en hardware |
+| 1. Generar videos | [004 Video con pianista y miniatura](004-video-con-pianista/spec.md) | Borrador, sin revisar por Edu |
 | Futuro | [003 Servicio de render](003-servicio-de-render/spec.md) | Aplazado por Edu; nada implementado |
 | 2. piano-video-scripts | [001 Drive a YouTube](https://github.com/G00Z-G00Z/piano-video-scripts/blob/main/specs/001-drive-a-youtube/spec.md) | Implementada, sin probar contra Google; [en su propio repo](https://github.com/G00Z-G00Z/piano-video-scripts) |
 
