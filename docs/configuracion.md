@@ -116,7 +116,7 @@ split = "pitch"
 - Con partitura usable, las notas sin pareja se separan por altura en `auto` y en `pitch`, y se estiman en `smart`.
 - Un nombre de partitura mal escrito es un error de configuración con cualquier valor.
 
-`smart` usa solo lo tocado (cuándo empieza y cuánto dura cada nota, y su altura). Agrupa las notas que suenan a la vez y elige dónde cortar entre izquierda y derecha, cuidando que cada mano se abra poco (sobre todo, no más de una octava), se mueva poco, respete las teclas que sigue sosteniendo y, con poco peso, se quede en su registro. Es una estimación: revisa el video antes de publicarlo.
+`smart` usa solo lo tocado (cuándo empieza y cuánto dura cada nota, y su altura). Agrupa las notas que suenan a la vez y elige dónde cortar entre izquierda y derecha, cuidando que cada mano se abra poco (sobre todo, no más de una octava), se mueva poco, respete las teclas que sigue sosteniendo y, con poco peso, se quede en su registro. Es una estimación: revisa el video antes de publicarlo. Cómo funciona y cómo se mide: [spec 006](../specs/006-manos-smart/spec.md).
 
 Con partituras como referencia (notas tomadas de la partitura, no de una grabación), las notas en la mano equivocada fueron:
 

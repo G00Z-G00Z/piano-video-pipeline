@@ -34,7 +34,7 @@ Las rutas escritas en un TOML son relativas a ese archivo. Las escritas como arg
 | `--audio synth\|ARCHIVO`, `--audio-offset S` | `audio.*` |
 | `--background ARCHIVO` | `style.background` |
 | `--speed N` | `style.visualizer.time-scale` (menor = más lento) |
-| `--hands auto\|pitch\|smart\|off` | `style.hands.split` |
+| `--hands auto\|pitch\|smart\|off` | `style.hands.split` (`smart`: [spec 006](../../006-manos-smart/spec.md)) |
 | `--left-color`, `--right-color` | `style.hands.left`, `right` |
 | `--font NOMBRE` | `style.text.font` |
 | `--width`, `--height`, `--fps` | `video.*` |
