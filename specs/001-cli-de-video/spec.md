@@ -39,7 +39,7 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 
 - MIDI sin notas: error.
 - Notas fuera de `min-key`/`max-key`: aviso, se genera.
-- Partitura que no empareja: aviso; según `style.hands.split`, separa por altura o usa un color.
+- Partitura que no empareja: aviso; según `style.hands.split`, separa por altura, estima las manos o usa un color.
 - Sin espacio para el crédito fuera de las teclas: aviso y se omite.
 - Carpeta de salida no montada o sin permiso: error antes de dibujar.
 - Render interrumpido o ffmpeg fallido: el MP4 anterior queda intacto.
@@ -51,7 +51,8 @@ Otra persona cambia su nombre, colores, fondo y carpetas sin tocar código.
 - **FR-001**: DEBE ofrecer `validate`, `show`, `preview` y `render` sobre la carpeta de una pieza.
 - **FR-002**: DEBE combinar las [capas de 002](../002-cli-instalable/contracts/cli.md#capas-de-configuración) y rechazar secciones o claves desconocidas.
 - **FR-003**: DEBE usar audio sintetizado (`synth`) o grabado (`file`), y en el segundo caso estimar desfase y escala salvo que se den a mano.
-- **FR-004**: DEBE separar las manos según `style.hands.split` (`auto`, `pitch`, `off`), usando la partitura MusicXML cuando existe.
+- **FR-004**: DEBE separar las manos según `style.hands.split` (`auto`, `pitch`, `smart`, `off`), usando la partitura MusicXML cuando existe. Con `smart`, las notas que la partitura no decide (todas, si no hay) se estiman solo con inicios, duraciones y alturas.
+- **FR-004b**: DEBE aplicar las correcciones `[[style.hands.section]]` (`start` y `end` en segundos de la pieza, `split` en nota MIDI) sobre cualquier modo salvo `off`, y rechazar claves desconocidas, tipos erróneos y traslapes.
 - **FR-005**: DEBE mostrar portada, crédito y tarjetas de `narration.toml` (español e inglés) sin tapar las teclas que toca la pieza.
 - **FR-006**: DEBE aceptar fondo, colores, tipografía y cualquier opción de MIDIVisualizer que no rompa la sincronía.
 - **FR-007**: DEBE entregar H.264 (BT.709) y AAC al tamaño y cuadros por segundo configurados, con ganancia constante (pico real en −1 dBTP).

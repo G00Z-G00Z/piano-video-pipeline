@@ -40,6 +40,29 @@ def test_the_hand_split_is_auto_and_a_piece_can_override_it(tmp_path):
     assert load_piece(directory, DEFAULTS).style.split == "off"
 
 
+def test_hand_sections_are_read_in_order(tmp_path):
+    table = "[[style.hands.section]]\nstart = {}\nend = {}\nsplit = 55\n"
+    directory = make_piece(tmp_path, table.format(4, 6) + table.format(1.5, 4))
+    sections = load_piece(directory, DEFAULTS).style.sections
+    assert [(s.start, s.end, s.split) for s in sections] == [(1.5, 4.0, 55), (4.0, 6.0, 55)]
+
+
+@pytest.mark.parametrize(
+    "tables, message",
+    [
+        ("start = 0\nend = 2\nsplit = 60\nhand = 1\n", "section.hand"),
+        ("start = 0\nend = 2\n", "falta split"),
+        ('start = "0"\nend = 2\nsplit = 60\n', "start debe ser un número"),
+        ("start = 2\nend = 2\nsplit = 60\n", "end debe ser mayor"),
+        ("start = 0\nend = 2\nsplit = 60.5\n", "nota MIDI"),
+        ("start = 0\nend = 2\nsplit = 60\n[[style.hands.section]]\nstart = 1\nend = 3\nsplit = 60\n", "traslapan"),
+    ],
+)
+def test_bad_hand_sections_are_rejected(tmp_path, tables, message):
+    with pytest.raises(ConfigError, match=message):
+        load_piece(make_piece(tmp_path, "[[style.hands.section]]\n" + tables), DEFAULTS)
+
+
 def test_background_is_relative_to_the_file_that_declares_it(tmp_path):
     (tmp_path / "bg.png").write_bytes(b"")
     piece = load_piece(make_piece(tmp_path, '[style]\nbackground = "bg.png"\n'), DEFAULTS)

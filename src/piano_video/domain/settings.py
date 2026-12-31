@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from piano_video.domain.errors import ConfigError
+from piano_video.domain.hands import HandSection
 from piano_video.domain.narration import Card
 from piano_video.domain.visualizer import check_option
 
@@ -20,7 +21,7 @@ __all__ = [
 MAX_PIANIST = 60
 AUDIO_SOURCES = ("synth", "file")
 # when the notes of each hand get their own color (see application.render)
-HAND_SPLITS = ("auto", "pitch", "off")
+HAND_SPLITS = ("auto", "pitch", "smart", "off")
 
 # What the timing and the text layout need from MIDIVisualizer; always written to its config.
 VISUALIZER_BASE = {"keyboard-size": 0.25, "time-scale": 0.5, "min-key": 21, "max-key": 108}
@@ -69,6 +70,7 @@ class Style:
     card: CardStyle = CardStyle()
     visualizer: Mapping = field(default_factory=lambda: dict(VISUALIZER_BASE))
     split: str = "auto"  # one of HAND_SPLITS
+    sections: tuple[HandSection, ...] = ()  # manual corrections of the hands
 
 
 @dataclass(frozen=True)
@@ -102,7 +104,7 @@ _SCHEMA = {
     "piece": ("title", "composer", "midi", "score"),
     "audio": ("source", "soundfont", "file", "offset", "scale"),
     "style": ("background", "hands", "text", "card", "visualizer"),
-    "style.hands": ("left", "right", "split"),
+    "style.hands": ("left", "right", "split", "section"),
     "style.text": _TEXT_KEYS,
     "style.card": _CARD_KEYS,
 }
@@ -207,6 +209,34 @@ def _visualizer(table: Mapping) -> dict:
     return merged
 
 
+def _sections(value) -> tuple[HandSection, ...]:
+    name = "style.hands.section"
+    if not isinstance(value, list) or not all(isinstance(item, Mapping) for item in value):
+        raise ConfigError(f"{name} debe escribirse como [[{name}]]")
+    sections = []
+    for number, table in enumerate(value, 1):
+        where = f"{name} {number}"
+        for key in table:
+            if key not in ("start", "end", "split"):
+                raise ConfigError(f"clave desconocida: {name}.{key}")
+        for key in ("start", "end", "split"):
+            if key not in table:
+                raise ConfigError(f"falta {key} en {where}")
+        start = _number(table["start"], f"{where}: start")
+        end = _number(table["end"], f"{where}: end")
+        if not 0 <= start < end:
+            raise ConfigError(f"{where}: start no puede ser negativo y end debe ser mayor que start")
+        split = table["split"]
+        if type(split) is not int or not 0 <= split <= 128:
+            raise ConfigError(f"{where}: split debe ser una nota MIDI, un entero de 0 a 128")
+        sections.append(HandSection(start, end, split))
+    ordered = sorted(sections, key=lambda s: s.start)
+    for before, after in zip(ordered, ordered[1:]):
+        if after.start < before.end:
+            raise ConfigError(f"{name}: las secciones que empiezan en {before.start} y {after.start} s se traslapan")
+    return tuple(ordered)
+
+
 def _style(settings: Mapping) -> Style:
     hands = {k: _color(_required(settings, "style.hands", k), f"style.hands.{k}") for k in ("left", "right")}
 
@@ -246,6 +276,7 @@ def _style(settings: Mapping) -> Style:
         card=CardStyle(**card_values),
         visualizer=_visualizer(_table(settings, "style.visualizer")),
         split=split,
+        sections=_sections(_table(settings, "style.hands").get("section", [])),
     )
 
 

@@ -11,7 +11,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `settings` | Modelos (`Piece`, `Style`, `AudioSettings`…) y validación de las tablas TOML ya combinadas |
 | `narration` | Tarjetas y sus reglas de lectura |
 | `notes` | `Note` y `Pedal`; canal de cada mano |
-| `hands` | Asignar mano y soltar una tecla antes de volver a tocarla, para que se vean los dos golpes |
+| `hands` | Asignar mano (por altura o estimada), aplicar las correcciones a mano y soltar una tecla antes de volver a tocarla, para que se vean los dos golpes |
 | `timeline` | Tiempo de caída, `preroll`, retraso del audio y duración |
 | `alignment` | Dónde cae el MIDI dentro de una grabación |
 | `overlay` | Posición de portada, crédito y tarjetas, fuera de las teclas que se tocan |

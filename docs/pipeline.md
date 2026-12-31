@@ -31,7 +31,7 @@ piano-video render mi-pieza
 (O, desde el clon, `docker compose run --rm pipeline render pieces/arabesque`.) Sale `output/<pieza>/<pieza>.mp4`: H.264 (BT.709) y AAC, al tamaño y cuadros por segundo de la configuración (1920×1080 a 60 fps), con el audio a ganancia constante (pico real en −1 dBTP, sin compresión). `--output` cambia la carpeta.
 
 1. **Notas:** se leen del MIDI con su pedal.
-2. **Manos:** según [`style.hands.split`](configuracion.md#separación-de-manos). [Parangonar](https://github.com/sildater/parangonar) empareja cada nota tocada con la partitura; el pentagrama dice la mano (las notas sin pareja, por altura). Sin partitura utilizable, `auto` no separa las manos y `pitch` las separa por altura; `off` nunca las separa. La mano se escribe como canal MIDI (derecha 0, izquierda 1).
+2. **Manos:** según [`style.hands.split`](configuracion.md#separación-de-manos). [Parangonar](https://github.com/sildater/parangonar) empareja cada nota tocada con la partitura; el pentagrama dice la mano (las notas sin pareja, por altura). Sin partitura utilizable, `auto` no separa las manos, `pitch` las separa por altura y `smart` las estima con lo tocado; `off` nunca las separa. Las secciones `[[style.hands.section]]` corrigen el resultado. La mano se escribe como canal MIDI (derecha 0, izquierda 1).
 3. **Tiempos:** el MIDI se escala a la velocidad de la grabación y se decide cuánto antes empieza el video ([relojes](arquitectura/flujos.md#relojes)).
 4. **Texto:** se escribe un archivo de subtítulos ASS con la portada, el crédito y las tarjetas.
 5. **Dibujo:** MIDIVisualizer corre sin pantalla y escribe el fondo, el teclado, las notas y los efectos como PNG. Si una tecla se repite, se suelta 30 ms antes para que se vean los dos golpes.

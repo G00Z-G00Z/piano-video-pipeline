@@ -22,7 +22,7 @@ Las tablas se combinan clave por clave; gana la capa de abajo en la lista. Una r
 | `--audio synth\|ARCHIVO`, `--audio-offset` | `audio.source` y `audio.file`, `audio.offset` |
 | `--background` | `style.background` |
 | `--speed` | `style.visualizer.time-scale` (menor = más lento) |
-| `--hands auto\|pitch\|off` | `style.hands.split` |
+| `--hands auto\|pitch\|smart\|off` | `style.hands.split` |
 | `--left-color`, `--right-color` | `style.hands.left`, `style.hands.right` |
 | `--font` | `style.text.font` |
 | `--width`, `--height`, `--fps` | `video.*` |
@@ -68,7 +68,7 @@ background = "fondo.jpg"   # imagen, relativa al archivo que la nombra
 [style.hands]
 left = "#2cf2dc"
 right = "#ffbf2e"
-split = "auto"             # "auto", "pitch" u "off"
+split = "auto"             # "auto", "pitch", "smart" u "off"
 
 [style.text]               # portada, crédito y tarjetas
 font = "EB Garamond"       # una fuente instalada en la imagen (o DejaVu Serif, DejaVu Sans)
@@ -109,11 +109,36 @@ split = "pitch"
 | --- | --- | --- |
 | `auto` (por defecto) | Según la partitura | No separa: todas las notas con el color `right` |
 | `pitch` | Según la partitura | Por altura: debajo del do central, izquierda |
+| `smart` | Según la partitura; las notas sin pareja se estiman | Estima la mano de cada nota con lo tocado |
 | `off` | No separa (no lee la partitura) | No separa |
 
 - Si la partitura existe pero no se puede usar (ilegible, más de una parte o ninguna nota emparejada), el programa avisa y hace lo mismo que sin partitura.
-- Con partitura usable, las notas sin pareja se separan por altura, en `auto` y en `pitch`.
+- Con partitura usable, las notas sin pareja se separan por altura en `auto` y en `pitch`, y se estiman en `smart`.
 - Un nombre de partitura mal escrito es un error de configuración con cualquier valor.
+
+`smart` usa solo lo tocado (cuándo empieza y cuánto dura cada nota, y su altura). Agrupa las notas que suenan a la vez y elige dónde cortar entre izquierda y derecha, cuidando que cada mano se abra poco (sobre todo, no más de una octava), se mueva poco, respete las teclas que sigue sosteniendo y, con poco peso, se quede en su registro. Es una estimación: revisa el video antes de publicarlo.
+
+Con partituras como referencia (notas tomadas de la partitura, no de una grabación), las notas en la mano equivocada fueron:
+
+| Pieza | `pitch` | `smart` |
+| --- | --- | --- |
+| Arabesque (480 notas, edición real) | 188 | 4 |
+| Ballade (860 notas, asignación propia) | 108 | 2 |
+
+Los pesos de `smart` se ajustaron mirando esas dos piezas, así que en una pieza nueva espera más errores.
+
+### Correcciones a mano
+
+Si un pasaje sale mal, se corrige en el `piece.toml` con una o más secciones:
+
+```toml
+[[style.hands.section]]
+start = 12.0   # segundos de la pieza: 0 es la primera nota (como en las tarjetas)
+end = 15.5     # la nota que empieza justo aquí ya no entra
+split = 55     # nota MIDI (60 = do central): debajo, izquierda; desde ella, derecha
+```
+
+Mandan sobre lo que haya decidido cualquier modo, incluida la partitura, salvo con `off`. No se pueden traslapar. `split = 0` da todo a la derecha y `split = 128`, todo a la izquierda.
 
 ### Opciones de MIDIVisualizer
 

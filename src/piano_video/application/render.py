@@ -9,7 +9,13 @@ from piano_video.application.ports import Tools
 from piano_video.application.thumbnail import draw_thumbnail
 from piano_video.domain.alignment import AudioAlignment, estimate_alignment
 from piano_video.domain.errors import ConfigError
-from piano_video.domain.hands import assign_channels, release_before_restrike, single_hand
+from piano_video.domain.hands import (
+    assign_channels,
+    override_hands,
+    release_before_restrike,
+    single_hand,
+    smart_hands,
+)
 from piano_video.domain.notes import Note, Pedal
 from piano_video.domain.overlay import build_overlay
 from piano_video.domain.settings import Piece
@@ -49,7 +55,7 @@ class RenderPiece:
             work = Path(tmp)
             wav = work / "audio.wav"
             alignment = self._audio(piece, notes, wav)
-            notes = self._hands(piece, notes)
+            notes = self._hands(piece, notes, alignment.scale)
             # the thumbnail stays on the MIDI clock, so it does not depend on the recording
             played, pressed = notes, pedals
             # the renderer and the text run on the recording's speed
@@ -163,21 +169,31 @@ class RenderPiece:
             self._warn(warning)
         return alignment
 
-    def _hands(self, piece: Piece, notes: list[Note]) -> list[Note]:
-        """Apply `style.hands.split`: the score when it can be used, else pitch or one color."""
-        split = piece.style.split
-        if split == "off":
+    def _hands(self, piece: Piece, notes: list[Note], scale: float = 1.0) -> list[Note]:
+        """Apply `style.hands`: the split mode, then the manual sections."""
+        if piece.style.split == "off":
             return single_hand(notes)
-        by_pitch = "manos separadas por altura (debajo del do central, izquierda)"
-        fallback = by_pitch if split == "pitch" else "sin separar manos: todas las notas en un solo color"
+        return override_hands(self._split(piece, notes), piece.style.sections, scale)
+
+    def _split(self, piece: Piece, notes: list[Note]) -> list[Note]:
+        """The score when it can be used, else what `split` says."""
+        split = piece.style.split
+        fallback = {
+            "pitch": "manos separadas por altura (debajo del do central, izquierda)",
+            "smart": "manos estimadas a partir de lo tocado",
+        }.get(split, "sin separar manos: todas las notas en un solo color")
+
+        def assign(known: dict[int, str]) -> list[Note]:
+            return assign_channels(notes, smart_hands(notes, known) if split == "smart" else known)
+
         if piece.score is None:
             problem = "la pieza no declara partitura"
         else:
             try:
                 if hands := self.tools.matcher.match(piece.score, piece.midi, notes):
-                    return assign_channels(notes, hands)
+                    return assign(hands)
                 problem = "no se pudo usar la partitura (ninguna nota emparejada)"
             except ValueError as error:
                 problem = f"no se pudo usar la partitura ({error})"
         self._warn(f"{problem}; {fallback}")
-        return assign_channels(notes, {}) if split == "pitch" else single_hand(notes)
+        return single_hand(notes) if split == "auto" else assign({})

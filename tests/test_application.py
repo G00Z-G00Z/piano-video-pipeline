@@ -6,6 +6,7 @@ import pytest
 from piano_video.application.ports import Tools
 from piano_video.application.render import RenderPiece
 from piano_video.domain.errors import ConfigError
+from piano_video.domain.hands import HandSection
 from piano_video.domain.notes import LEFT, RIGHT, Note
 from piano_video.domain.settings import AudioSettings, Piece, Style, VideoFormat
 
@@ -59,9 +60,9 @@ class Fake:
         self.calls["still"] = kwargs
 
 
-def piece(tmp_path, score=None, split="auto"):
+def piece(tmp_path, score=None, split="auto", sections=()):
     audio = AudioSettings("file", file=tmp_path / "a.mp3", offset=-2.0, scale=1.5)
-    style = Style(tmp_path / "bg.png", "#000000", "#ffffff", split=split)
+    style = Style(tmp_path / "bg.png", "#000000", "#ffffff", split=split, sections=sections)
     return Piece(tmp_path, "T", "C", "Ana", tmp_path / "a.mid", score, VideoFormat(1920, 1080, 60),
                  audio, style, ())
 
@@ -97,6 +98,8 @@ def warned(fake, *parts):
         ("auto", True, [LEFT, RIGHT]),
         ("pitch", False, [RIGHT, LEFT]),
         ("pitch", True, [LEFT, RIGHT]),
+        ("smart", False, [RIGHT, LEFT]),
+        ("smart", True, [LEFT, RIGHT]),
         ("off", False, [RIGHT, RIGHT]),
         ("off", True, [RIGHT, RIGHT]),
     ],
@@ -192,3 +195,11 @@ def test_preview_draws_no_thumbnail(tmp_path):
     fake = Fake()
     result = use_case(fake)(piece(tmp_path), tmp_path / "out", at=8.0)
     assert result.thumbnail is None and "thumbnail" not in fake.calls
+
+
+@pytest.mark.parametrize("split, expected", [("pitch", [LEFT, LEFT]), ("off", [RIGHT, RIGHT])])
+def test_sections_override_every_split_but_off(tmp_path, split, expected):
+    fake = Fake(hands={0: "right", 1: "right"})
+    sections = (HandSection(0.0, 10.0, 100),)
+    run(tmp_path, fake, score=tmp_path / "s.musicxml", split=split, sections=sections)
+    assert channels(fake) == expected

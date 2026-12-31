@@ -55,7 +55,7 @@ La duración cubre el audio, la última nota más 2 s y la última tarjeta.
 ```mermaid
 flowchart LR
     O{"style.hands.split"} -->|off| U["sin separar: todo al canal 0"]
-    O -->|auto o pitch| S{"¿la pieza nombra partitura?"}
+    O -->|auto, pitch o smart| S{"¿la pieza nombra partitura?"}
     S -->|no| F{"¿split?"}
     S -->|sí| E{"¿existe?"}
     E -->|no| ERR["error de configuración"]
@@ -64,9 +64,10 @@ flowchart LR
     M --> C["pentagrama 2: canal 1 (izquierda); resto: canal 0 (derecha)"]
     F -->|auto| U
     F -->|pitch| P["por altura"]
+    F -->|smart| E2["estimada con lo tocado"]
 ```
 
-Al no poder usar la partitura se avisa; sin partitura también. Las notas sin pareja de un emparejamiento usable se separan por altura. MIDIVisualizer colorea por canal. La comprobación de que la partitura existe la hace `load_piece`, con cualquier valor de `split`.
+Al no poder usar la partitura se avisa; sin partitura también. Las notas sin pareja de un emparejamiento usable se separan por altura (en `smart`, se estiman). Después, las secciones `[[style.hands.section]]` corrigen el resultado, salvo con `off`. MIDIVisualizer colorea por canal. La comprobación de que la partitura existe la hace `load_piece`, con cualquier valor de `split`.
 
 ## Estimación del desfase
 

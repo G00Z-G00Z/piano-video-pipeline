@@ -15,7 +15,7 @@ background = "../assets/backgrounds/calm.png"  # relativo a este archivo
 [style.hands]
 left = "#2cf2dc"   # turquesa
 right = "#ffbf2e"  # oro
-# "auto": separa las manos solo si hay partitura; "pitch": sin partitura, por altura; "off": un solo color (right)
+# "auto": separa las manos solo si hay partitura; "pitch": sin partitura, por altura; "smart": estima las manos con lo tocado; "off": un solo color (right)
 split = "auto"
 
 [style.text]       # portada, crédito y tarjetas (ASS/libass)
