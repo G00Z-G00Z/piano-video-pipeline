@@ -107,7 +107,7 @@ El video se genera dentro de Docker, que solo ve: la carpeta actual, la pieza, l
 
 ## Dibujar con GPU (opcional)
 
-Por defecto MIDIVisualizer dibuja por software. En Linux puede usar una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se codifica con x264 en la CPU, salvo que pidas [NVENC](#x264-contra-nvenc).
+Por defecto MIDIVisualizer dibuja por software. En Linux puede usar una GPU NVIDIA o Intel a través de [VirtualGL](https://virtualgl.org/); el video se codifica con x264 en la CPU, salvo que pidas [NVENC](#x264-contra-nvenc) (aún sin publicar).
 
 ```bash
 piano-video setup --gpu nvidia          # o intel; crea una segunda imagen
@@ -217,6 +217,14 @@ Con PNG casi todo el tiempo se iba en comprimir los cuadros (LodePNG, dentro de 
 `render.preset` cambia la velocidad de x264. En 10 s de la Ballade: `medium` 77 cuadros por segundo, 4.5 MB, SSIM 0.9906; `fast` 91, 4.5 MB, 0.9904; `veryfast` 99, 4.1 MB, 0.9889.
 
 ### x264 contra NVENC
+
+> NVENC (`render.encoder = "nvenc"`) está en `main` y **todavía no se publica**: la imagen 0.5.0 no lo tiene. Para usarlo antes, construye la imagen desde un clon de `main`, con `piano-video setup --gpu nvidia --source .` (reemplaza tu imagen `-gpu` local; repite `piano-video setup --gpu nvidia` para volver a la publicada) o con [Docker Compose](#desde-el-clon-desarrollo). Luego:
+>
+> ```bash
+> piano-video render mi-vals --gpu nvidia --set render.encoder=nvenc
+> ```
+>
+> Si NVENC no está disponible, `render` se detiene antes de dibujar.
 
 Con la tubería, lo que limita es la CPU en ffmpeg: solo poner el texto y convertir a YUV da unos 118 cuadros por segundo, x264 `medium` solo unos 94 y juntos 63-68. NVENC saca la codificación de la CPU. Ballade completa con `--gpu nvidia`, SSIM y PSNR contra la misma salida codificada sin pérdida:
 

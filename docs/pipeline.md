@@ -65,7 +65,7 @@ Cifras medidas a mano el 2026-12-29 en una laptop de 12 hilos; pueden cambiar co
 - Grabación: desfase −1.954 s, escala 1.000001, confianza 0.90, residuos por ventana de 2 ms o menos.
 - Parangonar emparejó las 473 notas tocadas; la partitura desplegada tiene 480.
 - En el video, la primera tecla se enciende a los 6.700 s y el primer sonido está en 6.707 s.
-- El video dura 66.75 s (4005 cuadros), tarda unos 6 min y usa unos 0.55 GB de disco temporal.
+- El video dura 66.75 s (4005 cuadros), y con `render.frames = "png"` (el único camino hasta la 0.4.0) tardaba unos 6 min y usaba unos 0.55 GB de disco temporal. Con la tubería casi no usa disco ([medidas](uso.md#cuadros-por-tubería-contra-png)).
 - El audio queda en −19.7 LUFS, más bajo que los −14 LUFS habituales en YouTube, a cambio de conservar la dinámica.
 
 ### Limitaciones

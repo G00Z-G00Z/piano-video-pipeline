@@ -39,6 +39,8 @@ launcher/        el comando instalado con uv
 config/          valores por defecto del canal
 assets/          fondo por defecto
 pieces/          una carpeta por pieza
+docker/          parche de MIDIVisualizer para los cuadros por tubería
+tools/           herramientas de desarrollo (medir `smart`)
 tests/           pruebas con pytest
 ```
 

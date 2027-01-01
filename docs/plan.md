@@ -66,7 +66,7 @@ El detalle y las tareas están en los [specs](../specs/README.md).
 
 ## Decisiones
 
-- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella no se separan las manos, salvo que se pida por altura ([`style.hands.split`](configuracion.md#separación-de-manos)).
+- **Partitura:** no se dibuja en el video. Se usa una partitura MusicXML de licencia libre para saber qué mano toca cada nota; sin ella no se separan las manos, salvo que se pida por altura (`pitch`) o estimarlas con lo tocado (`smart`) ([`style.hands.split`](configuracion.md#separación-de-manos)).
 - **Audio:** el video puede usar el audio grabado (alineado automáticamente con el MIDI) o sintetizar el MIDI. El Arabesque usa la grabación, porque el soundfont libre suena pobre.
 - **Render:** en Docker, en mi computadora. La nube y una API se verán después.
 - **Revisión:** apruebo cada publicación (confirmación de sí o no, o `--yes`). Por defecto va a mi Drive; a YouTube sube con la privacidad configurada en piano-video-scripts (hoy, pública).

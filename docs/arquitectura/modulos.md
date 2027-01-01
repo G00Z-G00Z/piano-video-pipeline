@@ -27,7 +27,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `render` | `RenderPiece`: el caso de uso, para el video completo, `preview` y la miniatura; devuelve `RenderResult` |
 | `thumbnail` | Dibujar y componer la miniatura |
 | `check` | Revisar antes de dibujar: MIDI sin notas, texto que no cabe |
-| `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor` |
+| `ports` | Protocolos `Midi`, `Audio`, `HandMatcher`, `Visualizer`, `TextWriter`, `Compositor`, y `RawFrames` para los cuadros por tubería |
 
 ## `adapters`
 
@@ -38,7 +38,7 @@ Todos están en [`src/piano_video/`](../../src/piano_video/).
 | `score` | Emparejar partitura e interpretación (`partitura`, `parangonar`) |
 | `fluidsynth` | Sintetizar |
 | `ffmpeg` | Decodificar, colocar el audio, medir el pico, componer video, cuadro o miniatura |
-| `midivisualizer` | Generar su configuración y ejecutarlo sin pantalla |
+| `midivisualizer` | Generar su configuración y ejecutarlo sin pantalla, a PNG o por tubería |
 | `virtualgl` | GPU opcional: `vglrun`, entorno y comprobación del renderizador |
 | `ass` | Escribir el archivo de subtítulos, escapando el texto del usuario |
 | `fonts` | Qué fuentes encuentra libass |
@@ -69,6 +69,7 @@ En [`tests/`](../../tests/); se corren con `docker compose run --rm --build test
 | `test_config.py` | Capas y errores de configuración |
 | `test_ass.py` | Texto, escapes y tiempos del archivo ASS |
 | `test_midivisualizer.py` | Archivo de configuración generado |
+| `test_stream.py` | Cuadros por tubería: de MIDIVisualizer a ffmpeg y sus fallos |
 | `test_virtualgl.py` | GPU opcional: comando, entorno y renderizador |
 | `test_application.py` | El caso de uso con puertos falsos |
 | `test_adapters.py` | MIDI de ida y vuelta, errores de herramientas, ganancia |

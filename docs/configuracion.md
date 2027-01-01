@@ -64,6 +64,8 @@ nvenc_cq = 23      # solo NVENC
 
 `preview` siempre usa PNG.
 
+> `render.encoder` y `render.nvenc_cq` todavía **no están publicados**: están en `main`, pero no en la 0.5.0, que rechaza las dos claves como desconocidas. [Cómo usarlas antes](uso.md#x264-contra-nvenc).
+
 ## Datos de la pieza
 
 ```toml
